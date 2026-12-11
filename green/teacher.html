@@ -202,6 +202,14 @@ dialog::backdrop{background:#0b1f18a6}
 .tdoc .thead h3{margin:0;font-size:28px}
 .tdoc .big14 p{font-size:clamp(20px,2.6vw,30px);margin:10px 0}
 .tdoc .script.big li{font-size:clamp(17px,2vw,22px);margin:8px 0}
+.cwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,26%);gap:20px;align-items:start}
+.cside{display:grid;gap:12px}
+.cside figure{margin:0}
+.cside img{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.cside figure:first-child img{max-height:22vh}
+.cside figcaption{font-size:13px;color:var(--mute);margin-top:4px;font-weight:700}
+.cside .noimg{aspect-ratio:auto;padding:18px 8px;font-size:14px}
+@media(max-width:820px){.cwrap{grid-template-columns:1fr}.cside{grid-template-columns:1fr 2fr}}
 #dZoom{width:auto;max-width:calc(100vw - 32px);background:transparent;padding:0}
 #dZoom img{display:block;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);border-radius:12px}
 .mat{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
@@ -386,6 +394,10 @@ function drawTeam() {
     body = c ? `<div class="s14 big14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
       <div class="lbl">발표 대본 (이름이 붙은 친구가 읽어요)</div><ol class="script big">${D.companyScript(c).map((l, i) => `<li>${ms.length ? `<span class="who">${esc(ms[i % ms.length].nick)}</span>` : ''}${esc(l)}</li>`).join('')}</ol>`
       : '<p class="muted">아직 회사를 등록하지 않았어요.</p>';
+    const m = mediaAll[id] || {}, lo = safeImg(m.logo), po = safeImg(m.poster);
+    if (lo || po) body = `<div class="cwrap"><div class="cmain">${body}</div><aside class="cside">
+      <figure>${lo ? `<img src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<figcaption>회사 로고</figcaption></figure>
+      <figure class="wide">${po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>'}<figcaption>홍보 포스터 (누르면 크게)</figcaption></figure></aside></div>`;
   } else body = teamDocHtml(data, id, mediaAll[id]);
   $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>
     <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button><button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>

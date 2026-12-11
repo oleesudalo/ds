@@ -1,0 +1,31 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      ".read": true,
+      "$room": {
+        ".write": true
+      }
+    },
+    "media": {
+      "$room": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$room.matches(/^[0-9]{4}$/)",
+        "$team": {
+          ".validate": "newData.hasChildren()",
+          "logo": {
+            ".validate": "newData.isString() && newData.val().length < 300000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+          },
+          "poster": {
+            ".validate": "newData.isString() && newData.val().length < 900000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

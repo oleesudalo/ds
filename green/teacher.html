@@ -182,6 +182,31 @@ dialog::backdrop{background:#0b1f18a6}
 .judge .z{font-weight:800;color:var(--green)}
 .judge .wh{font-size:clamp(28px,4vw,40px);line-height:1.2;margin:10px 0}
 .judge .wt{font-size:clamp(20px,2.6vw,26px);margin:0 0 6px}
+/* 모둠 카드 · 기획서 팝업 */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.pc{background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:16px;padding:14px;text-align:left;display:block;width:100%;min-height:auto;font-weight:400;cursor:pointer}
+.pc:hover{box-shadow:0 4px 16px #0e3b2e22}
+.pc .hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-bottom:8px}
+.pc .s14{padding:12px 14px}.pc .s14 p{font-size:14px;margin:3px 0}
+.pc .declare{font-size:16px}
+.pc .st{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.pc .st span{font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;background:var(--track);color:var(--mute)}
+.pc .st span.ok{background:color-mix(in srgb,var(--green) 16%,#fff);color:var(--green)}
+.pc .thumbs{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:start}
+.pc .thumbs img{width:100%;border-radius:8px;border:1px solid var(--line);display:block;max-height:220px;object-fit:contain;background:#fff}
+.pc .thumbs .noimg{font-size:12px;aspect-ratio:1}
+.pc .thumbs .noimg.tall{aspect-ratio:3/4}
+#dTeam{width:min(1100px,calc(100vw - 32px));max-height:calc(100vh - 32px)}
+.tdoc{padding:22px 26px}
+.tdoc .thead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:-22px;background:#fff;padding:8px 0;z-index:1}
+.tdoc .thead h3{margin:0;font-size:28px}
+.tdoc .big14 p{font-size:clamp(20px,2.6vw,30px);margin:10px 0}
+.tdoc .script.big li{font-size:clamp(17px,2vw,22px);margin:8px 0}
+#dZoom{width:auto;max-width:calc(100vw - 32px);background:transparent;padding:0}
+#dZoom img{display:block;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);border-radius:12px}
+.mat{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
+.mat img,.mat .noimg{width:120px;border-radius:12px;border:1px solid var(--line);background:#fff}
+.mat .noimg{font-size:12px}
 @media(max-width:1000px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.prizes{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){.c2,.cols,.joinbox{grid-template-columns:minmax(0,1fr)}.brow{grid-template-columns:44px minmax(0,1fr);gap:8px 12px}.brow .tr,.brow .ct{grid-column:1/-1}.opts{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -218,11 +243,13 @@ dialog::backdrop{background:#0b1f18a6}
   <div class="wipe">
     <div class="lbl">초기화 (테스트 후 수업 전에)</div>
     <p>되돌릴 수 없어요. 학생 화면에서도 함께 지워져요.</p>
-    <div class="row"><button type="button" class="dan" data-wipe="log">기록만 지우기 (모둠·학생 유지)</button><button type="button" class="dan" data-wipe="all">완전히 처음으로</button><button type="button" class="dan" data-wipe="room">이 반 삭제</button></div>
+    <div class="row"><button type="button" class="dan" data-wipe="log">점수·활동 기록만 지우기 (모둠·학생·기획서 유지)</button><button type="button" class="dan" data-wipe="all">완전히 처음으로</button><button type="button" class="dan" data-wipe="room">이 반 삭제</button></div>
   </div>
 </form></dialog>
 
 <dialog id="dJudge"><div class="judge" id="judge"></div></dialog>
+<dialog id="dTeam"><div class="tdoc" id="tdoc"></div></dialog>
+<dialog id="dZoom"><img id="zoomImg" alt="크게 보기"></dialog>
 
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button type="button" id="tUndo">취소</button></div>
 
@@ -232,7 +259,8 @@ dialog::backdrop{background:#0b1f18a6}
 <script>
 (async function () {
 'use strict';
-const { DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store } = G;
+const { DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
+const hhmm = (t) => new Date(num(t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 const $ = (id) => document.getElementById(id);
 const main = $('main');
 const ICON = {
@@ -243,9 +271,9 @@ const QUICK = [[5, '협동·발표'], [10, '미션 성공'], [20, '심화 미션
 const WHYS = ['미션 성공', '심화 미션', '디버깅 성공', '협동·발표', '크라우드 펀딩', '기타'];
 const AMTS = [-10, -5, 5, 10, 20, 30, 50];
 const DIE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-const CO2 = 0.4781, PINE = 6.6; // kgCO2/kWh(약), 소나무 1그루 연간 흡수량(약, kg)
 // [탭 id, 이름, 학생 화면]
-const TABS = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 등록', 'company'], ['saving', '3차시 절약률', ''], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['bug', '5차시 AI 버그', 'bug'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
+const TABS = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·5차시 발명품 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['expo', '6차시 박람회 준비', 'expo'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
+let mediaAll = {}, mediaUnsub = null, teamView = null;
 
 const mode = await DB.init();
 $('demo').hidden = mode !== 'demo';
@@ -276,6 +304,8 @@ async function add(teamId, amt, why, memo, s) {
 /* ---------- 반 고르기 ---------- */
 async function roomPicker(msg) {
   if (unsub) { unsub(); unsub = null; }
+  if (mediaUnsub) { mediaUnsub(); mediaUnsub = null; }
+  mediaAll = {};
   room = ''; store.set('g_t_room', ''); history.replaceState(null, '', location.pathname + (mode === 'demo' && /demo=1/.test(location.search) ? '?demo=1' : ''));
   $('ctl').hidden = true; $('nav').innerHTML = ''; $('roomChip').textContent = '선생님 화면';
   const all = (await DB.get('rooms')) || {};
@@ -305,6 +335,9 @@ function openRoom(code) {
     if (!v || !v.meta) { roomPicker('그 반이 없어요. 새로 만들어 주세요.'); return; }
     data = v; render();
   });
+  if (mediaUnsub) mediaUnsub();
+  mediaAll = {};
+  mediaUnsub = DB.on(`media/${code}`, (v) => { mediaAll = v || {}; if (data && data.meta && room === code) render(); });
 }
 $('leave').onclick = () => roomPicker();
 
@@ -325,13 +358,41 @@ function render() {
   $('nav').innerHTML = TABS.map(([id, name, a]) => `<button type="button" data-tab="${id}" aria-current="${id === tab}" class="${a && a === act ? 'live' : ''}">${name}${a && a !== 'join' ? '<span class="stu">학생</span>' : ''}</button>`).join('');
   if (built !== tab) { V[tab].build(); built = tab; }
   V[tab].update();
+  if ($('dTeam').open && teamView) drawTeam();
   lastPop = null;
 }
 $('nav').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
 $('sess').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b && +b.dataset.s !== ses()) { DB.set(P('session'), +b.dataset.s); toast(`이제부터 주는 점수는 ${b.dataset.s}차시 기록으로 들어가요`); } };
 $('undo').onclick = () => { const l = logList(data).pop(); if (l) { DB.remove(P('log/' + l.id)); toast('마지막 기록을 지웠어요'); } };
 // 활동 화면 공통: 상 주기 버튼 [data-aw]
-main.addEventListener('click', (e) => { const b = e.target.closest('[data-aw]'); if (b) add(b.dataset.aw, +b.dataset.amt, b.dataset.why, b.dataset.memo || ''); });
+const onAward = (e) => { const b = e.target.closest('[data-aw]'); if (b) add(b.dataset.aw, +b.dataset.amt, b.dataset.why, b.dataset.memo || ''); };
+main.addEventListener('click', onAward);
+$('tdoc').addEventListener('click', (e) => {
+  onAward(e);
+  if (e.target.closest('[data-close]')) { $('dTeam').close(); return; }
+  const m = e.target.closest('[data-mode]'); if (m) { teamView.mode = m.dataset.mode; drawTeam(); return; }
+  const z = e.target.closest('[data-zoom]'); if (z) { $('zoomImg').src = z.src; $('dZoom').showModal(); }
+});
+$('dZoom').onclick = () => $('dZoom').close();
+// 모둠 기획서 팝업: company = 14쪽 회사 소개 발표 화면, full = 기획서 전체
+function openTeam(id, mode) { teamView = { id, mode }; drawTeam(); if (!$('dTeam').open) $('dTeam').showModal(); }
+function drawTeam() {
+  const { id, mode } = teamView, t = team(id);
+  if (!t) { $('dTeam').close(); return; }
+  let body;
+  if (mode === 'company') {
+    const c = (data.company || {})[id];
+    const ms = players().filter((p) => p.team === id).sort((a, b) => num(a.at, 0) - num(b.at, 0));
+    body = c ? `<div class="s14 big14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
+      <div class="lbl">발표 대본 (이름이 붙은 친구가 읽어요)</div><ol class="script big">${D.companyScript(c).map((l, i) => `<li>${ms.length ? `<span class="who">${esc(ms[i % ms.length].nick)}</span>` : ''}${esc(l)}</li>`).join('')}</ol>`
+      : '<p class="muted">아직 회사를 등록하지 않았어요.</p>';
+  } else body = teamDocHtml(data, id, mediaAll[id]);
+  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>
+    <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button><button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
+    ${body}
+    <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${mode === 'company' ? '회사 소개 발표' : '기획서 발표'}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="미션 성공" data-memo="${mode === 'company' ? '회사 등록' : '기획서 완성'}">미션 성공 +1천만</button></div>`;
+}
+const teamCard = (t, inner) => `<button type="button" class="pc" data-team="${t.id}" style="--c:${tColor(data, t.id)}"><div class="hd"><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)}</div>${inner}</button>`;
 const awardBtns = (amt, why, memo) => teams().map((t) => `<button type="button" data-aw="${t.id}" data-amt="${amt}" data-why="${esc(why)}" data-memo="${esc(memo || '')}">${esc(t.name)}</button>`).join('');
 
 const V = {};
@@ -471,72 +532,49 @@ $('judge').onclick = (e) => {
   else if (b.dataset.dupk) { DB.set(P(`detectItems/${b.dataset.dupk}/dup`), true); $('dJudge').close(); }
 };
 
-/* ---------- 1차시 회사 등록 ---------- */
+/* ---------- 1차시 회사 소개 ---------- */
 V.company = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">우리 회사를 소개합니다</h2><p>모둠이 회사 이름·해결할 문제·한 줄 소개를 등록하면 현황판 이름도 자동으로 바뀌어요.</p></div><span class="pill" id="coCnt"></span></div><div class="comp" id="coGrid"></div>`;
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">우리 회사를 소개합니다!</h2><p>학생이 회사 이름 · 해결할 문제 · 바뀔 세상을 저장하면 14쪽 발표 화면과 1분 대본이 만들어져요. 카드를 누르면 크게 띄워요.</p></div><span class="pill" id="coCnt"></span></div><div class="pgrid" id="coGrid"></div>`;
+    $('coGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'company'); };
   },
   update() {
     const co = data.company || {}, ts = teams();
     $('coCnt').textContent = `등록 ${ts.filter((t) => co[t.id]).length} / ${ts.length}`;
-    $('coGrid').innerHTML = ts.map((t) => { const c = co[t.id]; return `<div class="co" style="--c:${tColor(data, t.id)}"><div class="muted small">${esc(t.id.replace('t', ''))}모둠${c && c.nick ? ' · 등록: ' + esc(c.nick) : ''}</div>
-      ${c ? `<div class="n disp">${esc(c.name)}</div><p><b>해결할 문제</b> ${esc(c.problem)}</p><p class="muted">${esc(c.intro || '')}</p>` : '<div class="n disp muted">등록 전</div><p class="muted">학생 화면에서 등록하면 여기에 떠요.</p>'}</div>`; }).join('');
+    $('coGrid').innerHTML = ts.map((t) => { const c = co[t.id]; return teamCard(t, c ? `<div class="s14">${D.company(c).map(([x, v, z]) => `<p>${x} <b class="blank">${esc(v || '　')}</b> ${z}</p>`).join('')}</div><p class="muted small" style="margin:6px 0 0">${esc(c.nick || '')} · ${hhmm(c.t)} 등록</p>` : '<p class="muted">학생 화면에서 등록하면 여기에 떠요.</p>'); }).join('');
   },
 };
 
-/* ---------- 3차시 절약률 ---------- */
-let svTeam = null;
-const svIds = ['svTotal', 'svOn', 'svW', 'svH', 'svD', 'svP', 'svR'];
-function svCalc(total, on) {
-  const g = (id) => Math.max(0, num(($(id) || {}).value, 0));
-  const rate = total > 0 ? Math.min(1, Math.max(0, (total - on) / total)) : 0;
-  const kwh = g('svW') / 1000 * g('svH') * g('svD') * rate * Math.max(1, g('svR'));
-  return { rate, kwh, won: kwh * g('svP'), co2: kwh * CO2, pine: kwh * CO2 / PINE };
-}
-const nf = (v, d = 0) => v.toLocaleString('ko-KR', { maximumFractionDigits: d });
-V.saving = {
+/* ---------- 4·5차시 발명품 기획서 ---------- */
+V.plan = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">절약률 측정기 결과 계산</h2><p>마이크로비트 화면에 나온 두 변수 값을 그대로 넣으세요.</p></div></div>
-    <div class="c2"><div class="card">
-      <div class="lbl">모둠</div><div class="chips" id="svTeams"></div>
-      <div class="field"><label for="svTotal">전체시간<small>측정한 전체 시간</small></label><input type="number" id="svTotal" min="1" value="60"></div>
-      <div class="field"><label for="svOn">켜짐시간<small>선풍기가 실제로 돈 시간</small></label><input type="number" id="svOn" min="0" value="24"></div>
-      <details><summary>환산 기준 바꾸기</summary>
-        <div class="field"><label for="svW">선풍기 소비전력 (W)</label><input type="number" id="svW" min="1" value="40"></div>
-        <div class="field"><label for="svH">하루 사용 시간</label><input type="number" id="svH" min="1" value="8"></div>
-        <div class="field"><label for="svD">한 해 사용 일수<small>여름 약 3개월</small></label><input type="number" id="svD" min="1" value="90"></div>
-        <div class="field"><label for="svP">전기요금 (원/kWh)<small>대략적인 값</small></label><input type="number" id="svP" min="1" value="150"></div>
-        <div class="field"><label for="svR">설치할 교실·집 수</label><input type="number" id="svR" min="1" value="1"></div></details>
-      <div class="row" style="margin-top:12px"><button type="button" class="pri" id="svSave">이 결과를 모둠 기록으로 저장</button></div></div>
-    <div class="card"><div class="lbl">절약률</div><div class="bigr disp" id="svRate"></div>
-      <div class="bar2"><span>항상 켜 둔 선풍기</span><div><i style="width:100%;background:var(--red)"></i></div></div>
-      <div class="bar2"><span id="svOnLbl"></span><div><i id="svBar" style="background:var(--green)"></i></div></div>
-      <div class="stats" id="svStats"></div><div class="quote" id="svQuote"></div>
-      <div class="row" style="margin-top:12px"><button type="button" id="svCopy">피칭 문장 복사</button></div></div></div>
-    <section class="card"><h3>모둠별 절약률 (그린 임팩트상 후보)</h3><div class="scroll"><table id="svTbl"></table></div></section>`;
-    try { const p = store.get('g_calc', {}); svIds.forEach((id) => { if (p[id] != null) $(id).value = p[id]; }); } catch (e) { /* */ }
-    svIds.forEach((id) => $(id).addEventListener('input', () => { const p = {}; svIds.forEach((k) => { p[k] = $(k).value; }); store.set('g_calc', p); this.calc(); }));
-    $('svTeams').onclick = (e) => { const b = e.target.closest('[data-sv]'); if (!b) return; svTeam = b.dataset.sv; const s = (data.saving || {})[svTeam]; if (s) { $('svTotal').value = s.total; $('svOn').value = s.on; } this.update(); };
-    $('svSave').onclick = () => { const total = num($('svTotal').value, 0), on = Math.min(total, Math.max(0, num($('svOn').value, 0))); if (!svTeam || !(total > 0)) return; DB.set(P('saving/' + svTeam), { total, on }); toast(`${tName(data, svTeam)} 절약률 ${Math.round((total - on) / total * 100)}% 저장`); };
-    $('svCopy').onclick = async () => { try { await navigator.clipboard.writeText($('svQuote').textContent); toast('피칭 문장을 복사했어요'); } catch (e) { toast('복사가 막혀 있어요. 문장을 직접 드래그해 복사하세요.'); } };
-  },
-  calc() {
-    const total = num($('svTotal').value, 0), on = Math.min(total, Math.max(0, num($('svOn').value, 0)));
-    const r = svCalc(total, on), pct = Math.round(r.rate * 100);
-    $('svRate').textContent = total > 0 ? pct + '%' : '–';
-    $('svBar').style.width = (total > 0 ? 100 - pct : 0) + '%';
-    $('svOnLbl').textContent = `센서로 제어한 선풍기 (${total > 0 ? 100 - pct : 0}%만 작동)`;
-    $('svStats').innerHTML = [[nf(r.kwh, 1) + ' kWh', '한 해 아낀 전기'], [nf(Math.round(r.won / 10) * 10) + '원', '아낀 전기요금'], [nf(r.co2, 1) + ' kg', '줄인 이산화탄소'], [nf(r.pine, 1) + '그루', '소나무가 1년 동안 흡수하는 양']].map(([b, s]) => `<div class="stat"><b class="disp">${b}</b><span>${s}</span></div>`).join('');
-    $('svQuote').textContent = `"${svTeam ? tName(data, svTeam) : '우리'} 스마트 선풍기는 센서 덕분에 전기를 ${pct}% 아껴요! 여름 한 철이면 약 ${nf(r.kwh, 1)}kWh, 전기요금 약 ${nf(Math.round(r.won / 10) * 10)}원, 이산화탄소 약 ${nf(r.co2, 1)}kg을 줄여요. 소나무 ${nf(r.pine, 1)}그루를 심은 효과예요."`;
-    $('svSave').disabled = !svTeam || !(total > 0);
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">발명품 기획서</h2><p>4차시: 센서 · 발명품 · 선언문을 저장해요 (릴레이 선언 때 카드를 크게 띄워요). 5차시: 제미나이 추천과 최종 센서를 이어서 적어요.</p></div><span class="pill" id="plCnt"></span></div><div class="pgrid" id="plGrid"></div>`;
+    $('plGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'full'); };
   },
   update() {
-    if (svTeam && !team(svTeam)) svTeam = null;
-    $('svTeams').innerHTML = chips(svTeam, 'data-sv');
-    this.calc();
-    const sv = data.saving || {};
-    const rows = teams().filter((t) => sv[t.id] && num(sv[t.id].total, 0) > 0).map((t) => ({ t, total: num(sv[t.id].total, 1), on: num(sv[t.id].on, 0) })).map((x) => ({ ...x, r: (x.total - x.on) / x.total })).sort((a, b) => b.r - a.r);
-    $('svTbl').innerHTML = rows.length ? `<thead><tr><th>모둠</th><th>전체시간</th><th>켜짐시간</th><th>절약률</th></tr></thead><tbody>` + rows.map((x, i) => `<tr><td><b>${i === 0 ? '1위 · ' : ''}${esc(x.t.name)}</b></td><td>${nf(x.total)}</td><td>${nf(x.on)}</td><td class="sum">${Math.round(x.r * 100)}%</td></tr>`).join('') + '</tbody>' : '<tbody><tr><td class="empty">모둠을 고르고 "모둠 기록으로 저장"을 누르면 여기에 쌓여요.</td></tr></tbody>';
+    const pl = data.plans || {}, ts = teams();
+    $('plCnt').textContent = `저장 ${ts.filter((t) => pl[t.id]).length} / ${ts.length}`;
+    $('plGrid').innerHTML = ts.map((t) => { const p = pl[t.id], fin = Array.isArray(p && p.final) ? p.final : []; return teamCard(t, p ? `<p class="declare">"${esc(D.declare(p))}"</p>
+      <div class="st"><span class="${p.how ? 'ok' : ''}">작동 방법</span><span class="${p.gemAnswer ? 'ok' : ''}">제미나이 추천</span><span class="${fin.length ? 'ok' : ''}">최종 센서${fin.length ? ': ' + esc(fin.join(', ')) : ''}</span></div>
+      <p class="muted small" style="margin:6px 0 0">${esc(p.nick || '')} · ${hhmm(p.t)} 저장</p>` : '<p class="muted">아직 저장 전이에요.</p>'); }).join('');
+  },
+};
+
+/* ---------- 6차시 박람회 준비 ---------- */
+V.expo = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">박람회 준비: 로고 · 포스터 · 피칭 대본</h2><p>학생이 기획서에서 1분 피칭 대본을 쓰고, 캔바로 만든 로고 · 포스터를 올리면 여기에 모여요. 카드를 누르면 크게 봐요.</p></div><span class="pill" id="exCnt"></span></div><div class="pgrid" id="exGrid"></div>`;
+    $('exGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'full'); };
+  },
+  update() {
+    const ts = teams(); let ready = 0;
+    $('exGrid').innerHTML = ts.map((t) => {
+      const m = mediaAll[t.id] || {}, lo = safeImg(m.logo), po = safeImg(m.poster), lines = D.lines((data.scripts || {})[t.id]), ck = ((data.brand || {})[t.id] || {}).check || {};
+      if (lo && po && lines.length) ready++;
+      return teamCard(t, `<div class="thumbs">${lo ? `<img src="${lo}" alt="로고">` : '<div class="noimg">로고 전</div>'}${po ? `<img src="${po}" alt="포스터">` : '<div class="noimg tall">포스터 전</div>'}</div>
+        <div class="st"><span class="${lo ? 'ok' : ''}">로고</span><span class="${po ? 'ok' : ''}">포스터 · 점검 ${C.POSTER_CHECK.filter(([k]) => ck[k]).length}/${C.POSTER_CHECK.length}</span><span class="${lines.length ? 'ok' : ''}">피칭 대본${lines.length ? ' · 약 ' + D.seconds(lines.join('')) + '초' : ''}</span></div>`);
+    }).join('');
+    $('exCnt').textContent = `준비 완료 ${ready} / ${ts.length}`;
   },
 };
 
@@ -658,6 +696,7 @@ V.pitch = {
     <div class="c2"><div class="card"><div class="lbl">발표 순서</div><ol class="order" id="pOrder"></ol>
       <div class="row" style="margin-top:12px"><button type="button" id="pShuffle">순서 랜덤 뽑기</button><button type="button" id="pNext">다음 모둠 →</button></div></div>
       <div class="card timerbox" id="pitchTimer"></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0" id="pMatT">발표 자료</h3><button type="button" class="sm" id="pMatOpen">로고 · 포스터 · 기획서 크게 보기</button></div><div id="pMat"></div></div>
     <div class="card"><div class="die disp" id="die" aria-live="polite">?</div><p class="qtext" id="dieQ">주사위를 굴려 투자자 질문을 뽑으세요.</p>
       <div class="row" style="justify-content:center"><button type="button" class="pri" id="roll">주사위 굴리기</button></div>
       <div class="award" style="justify-content:center;margin-top:14px"><b id="pCurLbl"></b><button type="button" id="pGood">잘 답했어요 +5백만</button><button type="button" id="pPitch">피칭 완료 +1천만</button></div></div>`;
@@ -672,12 +711,16 @@ V.pitch = {
     };
     $('pGood').onclick = () => { if (pOrder.length) add(pOrder[pCur], 5, '협동·발표', '투자자 질문에 잘 답함'); };
     $('pPitch').onclick = () => { if (pOrder.length) add(pOrder[pCur], 10, '미션 성공', '1분 피칭 완료'); };
+    $('pMatOpen').onclick = () => { if (pOrder.length) openTeam(pOrder[pCur], 'full'); };
   },
   update() {
     pOrder = pOrder.filter((id) => team(id)); teams().forEach((t) => { if (!pOrder.includes(t.id)) pOrder.push(t.id); });
     if (pCur >= pOrder.length) pCur = 0;
     $('pOrder').innerHTML = pOrder.map((id, i) => `<li><button type="button" data-pi="${i}" aria-current="${i === pCur}"><b style="width:24px">${i + 1}</b><span class="dot" style="background:${tColor(data, id)}"></span>${esc(tName(data, id))}</button></li>`).join('');
     $('pCurLbl').textContent = pOrder.length ? '지금 발표: ' + tName(data, pOrder[pCur]) : '';
+    const id = pOrder[pCur], lo = id ? safeImg((mediaAll[id] || {}).logo) : '', lines = id ? D.lines((data.scripts || {})[id]) : [];
+    $('pMatT').textContent = id ? `발표 자료 · ${tName(data, id)}` : '발표 자료';
+    $('pMat').innerHTML = id ? `<div class="mat">${lo ? `<img src="${lo}" alt="로고">` : '<div class="noimg">로고 없음</div>'}<div>${lines.length ? `<ol class="script">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><p class="muted small" style="margin:6px 0 0">약 ${D.seconds(lines.join(''))}초</p>` : '<p class="muted">피칭 대본을 아직 저장하지 않았어요.</p>'}</div></div>` : '';
   },
 };
 
@@ -699,7 +742,10 @@ V.fund = {
       tot.forEach((x) => { if (x.p > 0) upd['log/' + newKey()] = { team: x.id, amt: x.p * rate, why: '크라우드 펀딩', memo: '펀딩 집계', s: 6, t: Date.now() }; });
       DB.update(R(), upd); toast('펀딩 점수를 현황판(6차시)에 반영했어요');
     };
-    $('prizes').onclick = (e) => { const b = e.target.closest('[data-dbg]'); if (b) DB.set(P('awards/debug'), (data.awards || {}).debug === b.dataset.dbg ? null : b.dataset.dbg); };
+    $('prizes').onclick = (e) => {
+      const b = e.target.closest('[data-dbg]'); if (b) DB.set(P('awards/debug'), (data.awards || {}).debug === b.dataset.dbg ? null : b.dataset.dbg);
+      const g = e.target.closest('[data-grn]'); if (g) DB.set(P('awards/green'), (data.awards || {}).green === g.dataset.grn ? null : g.dataset.grn);
+    };
   },
   invs() {
     return list(data.fundInv).map((v) => { const a = {}; let sum = 0; for (const [k, p] of Object.entries(v.alloc || {})) { const n = Math.max(0, Math.round(num(p, 0))); if (k !== v.team && team(k) && n > 0 && sum + n <= C.FUND_POINTS) { a[k] = n; sum += n; } } return { ...v, a, sum }; });
@@ -716,10 +762,9 @@ V.fund = {
     $('fApply').textContent = applied ? '다시 반영 (이전 펀딩 대체)' : '현황판에 반영';
     // 시상
     const vals = ranking(data), uni = vals[0] && (!vals[1] || vals[0].v > vals[1].v) ? vals[0] : null;
-    const svd = data.saving || {}, sv = teams().filter((t) => svd[t.id] && num(svd[t.id].total, 0) > 0).map((t) => ({ t, r: (num(svd[t.id].total, 1) - num(svd[t.id].on, 0)) / num(svd[t.id].total, 1) })).sort((a, b) => b.r - a.r);
-    const green = sv[0] && (!sv[1] || sv[0].r > sv[1].r) ? sv[0] : null, dbg = team((data.awards || {}).debug);
+    const green = team((data.awards || {}).green), dbg = team((data.awards || {}).debug);
     $('prizes').innerHTML = `<div class="prize"><div class="ic">${ICON.crown}</div><h4>유니콘 기업상</h4><p>최종 기업가치 1위</p><b>${uni ? esc(uni.name) : '공동 1위 확인'}</b><p>${uni ? fmt(uni.v) : ''}</p></div>
-      <div class="prize"><div class="ic">${ICON.leaf}</div><h4>그린 임팩트상</h4><p>최고 절약률을 증명한 모둠</p><b>${green ? esc(green.t.name) : (sv.length ? '공동 1위 확인' : '절약률 기록 없음')}</b><p>${green ? '절약률 ' + Math.round(green.r * 100) + '%' : ''}</p></div>
+      <div class="prize"><div class="ic">${ICON.leaf}</div><h4>그린 임팩트상</h4><p>우리 마을을 가장 푸르게 바꿀 발명품 (선생님 선택)</p><b>${green ? esc(green.name) : '아래에서 고르세요'}</b><div class="chips">${chips((data.awards || {}).green, 'data-grn')}</div></div>
       <div class="prize"><div class="ic">${ICON.bug}</div><h4>베스트 디버거상</h4><p>끝까지 버그를 잡은 모둠 (선생님 선택)</p><b>${dbg ? esc(dbg.name) : '아래에서 고르세요'}</b><div class="chips">${chips((data.awards || {}).debug, 'data-dbg')}</div></div>`;
   },
 };
@@ -740,10 +785,10 @@ $('dSet').addEventListener('click', async (e) => {
   if (!b.classList.contains('arm')) { disarm(); b.classList.add('arm'); b.textContent = '정말요? 한 번 더 누르면 삭제'; return; }
   $('dSet').close();
   const w = b.dataset.wipe;
-  if (w === 'room') { await DB.remove(R()); roomPicker('반을 삭제했어요.'); return; }
+  if (w === 'room') { await DB.remove(R()); await DB.remove(`media/${room}`); roomPicker('반을 삭제했어요.'); return; }
   const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, session: 1 };
-  if (w === 'all') Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, phase: { act: 'join', t: Date.now() } });
-  svTeam = bG = bB = null; pOrder = []; pCur = 0; built = '';
+  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, plans: null, scripts: null, brand: null, phase: { act: 'join', t: Date.now() } }); await DB.remove(`media/${room}`); }
+  bG = bB = null; pOrder = []; pCur = 0; built = '';
   await DB.update(R(), upd);
   toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');
 });

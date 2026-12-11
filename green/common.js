@@ -146,7 +146,94 @@
     ],
     QUESTIONS: ['배터리가 떨어지면 어떻게 되나요?', '이 제품은 얼마에 팔 건가요?', '비슷한 제품과 뭐가 다른가요?', '고장 나면 누가 고치나요?', '정말 에너지가 절약되나요? 증거는요?', '사생활·개인정보 문제는 없나요?'],
     FUND_POINTS: 5,
+    // 4차시 48쪽: 쓸 수 있는 센서(감지·입력)와 출력
+    SENSORS: ['빛', '움직임(PIR)', '온도', '초음파', '토양 수분', '마이크', '가속도', '나침반', '라디오·블루투스', '버튼'],
+    OUTPUTS: ['LED 화면(5×5)', '파란색 LED', '스피커·부저', 'DC 모터(선풍기)'],
+    // 6차시 67쪽 포스터 점검표
+    POSTER_CHECK: [['name', '① 제품명'], ['why', '② 개발 동기'], ['tech', '③ 핵심 기술'], ['effect', '④ 기대 효과'], ['ai', '"AI의 도움을 받아 제작" 표기']],
+    SCRIPT_PARTS: [['s1', '인사 · 회사 소개', '예) 안녕하세요! 그린 스타트업 ○○입니다.'], ['s2', '문제 소개', '예) 우리 마을에는 ○○ 문제가 있습니다. 누가 어떻게 불편할까요?'], ['s3', '기술 · 시연', '예) 저희 발명품은 ○○ 센서로 ○○을 감지하면 ○○합니다. 직접 시연해 보겠습니다!'], ['s4', '기대 효과', '예) 이 발명품이 있으면 우리 마을은 ○○해집니다. (숫자로 보여 주면 더 좋아요)'], ['s5', '마무리 · 투자 부탁', '예) ○○에 투자해 주세요! 감사합니다.']],
+    MEDIA: { logo: { side: 600, max: 250000, name: '로고' }, poster: { side: 1400, max: 800000, name: '포스터' } },
   };
+
+  /* ---------------- 기획서 글 만들기 ---------------- */
+  // 받침에 맞춰 조사 붙이기: josa('반짝 에너지', '은는') → '반짝 에너지는'
+  function josa(word, pair) {
+    const w = String(word || '').trim();
+    if (pair === '에') return w + '에';
+    const ch = w.charCodeAt(w.length - 1);
+    const [a, b] = pair === '으로' ? ['으로', '로'] : [pair[0], pair[1]];
+    if (!(ch >= 0xac00 && ch <= 0xd7a3)) return w + (pair === '으로' ? '(으)로' : a + '(' + b + ')');
+    const jong = (ch - 0xac00) % 28;
+    if (pair === '으로') return w + (jong === 0 || jong === 8 ? '로' : '으로');
+    return w + (jong ? a : b);
+  }
+  const clean = (s) => String(s || '').trim();
+  const trimEnd = (s) => clean(s).replace(/\s*(좋아집니다|좋아져요|좋아질 거예요)?[.!。]*$/, '').trim();
+  const D = {
+    // 1차시 14쪽 "우리 회사를 소개합니다!"의 세 문장
+    company(c) {
+      c = c || {};
+      return [['우리 기업의 이름은', clean(c.name), '입니다.'], ['우리 기업은', clean(c.problem), '문제를 해결하려고 합니다.'], ['이 문제를 해결하면 세상은', trimEnd(c.future || c.intro), '좋아집니다.']];
+    },
+    // 1분 회사 소개 발표 대본
+    companyScript(c) {
+      c = c || {};
+      const n = clean(c.name) || '우리 회사', p = clean(c.problem) || '○○', f = trimEnd(c.future || c.intro) || '○○';
+      return [
+        `안녕하세요! 저희는 그린 스타트업 '${n}'입니다.`,
+        `우리 마을에는 '${p}' 문제가 있습니다.`,
+        `우리 기업 ${josa(n, '은는')} 바로 이 문제를 해결하려고 합니다.`,
+        `이 문제를 해결하면 세상은 ${f} 좋아집니다.`,
+        `앞으로 ${josa(n, '이가')} 만들어 갈 변화를 응원해 주세요. 감사합니다!`,
+      ];
+    },
+    // 4차시 50쪽 발명품 선언문
+    declare(p) {
+      p = p || {};
+      const s = (p.sensors || []).join(' · ') || '○○', n = clean(p.name) || '○○○○';
+      return `우리 모둠은 ${s} 센서를 활용해 ${n} 발명품을 만들겠습니다!`;
+    },
+    // 5차시 59쪽 제미나이 프롬프트 (페르소나 + 개수 정하기)
+    gemini(c, p) {
+      const prob = clean((p || {}).problem) || clean((c || {}).problem) || '○○';
+      const n = clean((p || {}).name) || '발명품';
+      return `우리는 ${prob} 문제를 해결하는 ${josa(n, '을를')} 만드는 그린 스타트업이야. 마이크로비트의 어떤 센서를 쓰면 좋을지 2가지만 추천해 줘.`;
+    },
+    // 6차시 65쪽 1분 피칭 대본 초안 (비어 있는 칸만 채울 때 사용)
+    scriptDraft(c, p) {
+      c = c || {}; p = p || {};
+      const n = clean(c.name) || '○○', prob = clean(p.problem) || clean(c.problem) || '○○';
+      const sens = ((p.final && p.final.length ? p.final : p.sensors) || []).join(' · ') || '○○';
+      const inv = clean(p.name) || '발명품', how = clean(p.how);
+      return {
+        s1: `안녕하세요! 그린 스타트업 '${n}'입니다.`,
+        s2: `우리 마을에는 ${prob} 문제가 있습니다.`,
+        s3: `그래서 저희는 ${sens} 센서를 활용한 '${inv}'${josa(inv, '을를').slice(inv.length)} 만들었습니다. ${how ? how + ' ' : ''}직접 시연해 보겠습니다!`,
+        s4: `이 발명품이 있으면 세상은 ${trimEnd(c.future || c.intro) || '○○'} 좋아집니다.`,
+        s5: `'${n}'에 투자해 주세요! 감사합니다.`,
+      };
+    },
+    // 말하는 데 걸리는 시간(초): 1초에 약 5글자
+    seconds(text) { return Math.round(String(text || '').replace(/[^0-9A-Za-z가-힣]/g, '').length / 5); },
+    lines(s) { return C.SCRIPT_PARTS.map(([k]) => clean((s || {})[k])).filter(Boolean); },
+  };
+
+  // 사진을 줄여서 글자(dataURL)로 바꾸기: 로고 600px, 포스터 1400px
+  async function shrinkImage(file, side, max) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('read')); i.src = url; });
+      let s = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      for (let tries = 0; tries < 6; tries++) {
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.naturalWidth * s)); cv.height = Math.max(1, Math.round(img.naturalHeight * s));
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+        for (const q of [0.86, 0.76, 0.66, 0.56]) { const d = cv.toDataURL('image/jpeg', q); if (d.length <= max) return d; }
+        s *= 0.8;
+      }
+      throw new Error('big');
+    } finally { URL.revokeObjectURL(url); }
+  }
 
   /* ---------------- 공용 도우미 ---------------- */
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -204,5 +291,28 @@
     get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } },
   };
-  window.G = { DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
+  // 우리 앱이 만든 JPEG 그림 글자만 받기 (다른 글자가 끼면 화면에 넣지 않음)
+  function safeImg(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ''; }
+  // 모둠 기획서 한눈에 보기 (선생님 화면 팝업 · 학생 미리보기 공용)
+  // d: 방 데이터, id: 모둠, media: {logo, poster}
+  function teamDocHtml(d, id, media) {
+    const c = ((d.company || {})[id]) || null, p = ((d.plans || {})[id]) || null, s = ((d.scripts || {})[id]) || null, b = ((d.brand || {})[id]) || {};
+    media = { logo: safeImg((media || {}).logo), poster: safeImg((media || {}).poster) };
+    const who = (o) => (o && o.nick ? `<span class="muted small"> · ${esc(o.nick)} · ${new Date(num(o.t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 저장</span>` : '');
+    const none = '<p class="muted">아직 저장하지 않았어요.</p>';
+    const tags = (a) => (a && a.length ? `<div class="tagrow">${a.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '<span class="muted">-</span>');
+    const sl = D.lines(s);
+    return `
+      <section class="docsec"><h4>① 회사 소개 ${who(c)}</h4>${c ? `<div class="s14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
+        <div class="lbl">회사 소개 대본</div><ol class="script">${D.companyScript(c).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : none}</section>
+      <section class="docsec"><h4>② 발명품 기획서 ${who(p)}</h4>${p ? `<p class="declare">"${esc(D.declare(p))}"</p>
+        <dl class="kv"><dt>해결할 문제</dt><dd>${esc(p.problem || '-')}</dd><dt>센서</dt><dd>${tags(p.sensors)}</dd><dt>출력</dt><dd>${tags(p.outputs)}</dd><dt>작동 방법</dt><dd>${esc(p.how || '-')}</dd>
+        <dt>제미나이 추천</dt><dd>${esc(p.gemAnswer || '-')}</dd><dt>최종 핵심 센서</dt><dd>${tags(p.final)}</dd><dt>고른 이유</dt><dd>${esc(p.why || '-')}</dd></dl>` : none}</section>
+      <section class="docsec"><h4>③ 1분 피칭 대본 ${who(s)}</h4>${sl.length ? `<ol class="script">${sl.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><p class="muted small">말하는 시간 약 ${D.seconds(sl.join(''))}초 (목표 60초)</p>` : none}</section>
+      <section class="docsec"><h4>④ 로고 · 포스터</h4><div class="imgs">
+        <figure>${media.logo ? `<img src="${media.logo}" alt="로고">` : '<div class="noimg">로고 없음</div>'}<figcaption>로고</figcaption></figure>
+        <figure class="wide">${media.poster ? `<img src="${media.poster}" alt="포스터" data-zoom>` : '<div class="noimg">포스터 없음</div>'}<figcaption>포스터 ${C.POSTER_CHECK.filter(([k]) => (b.check || {})[k]).length}/${C.POSTER_CHECK.length} 점검</figcaption></figure></div></section>`;
+  }
+
+  window.G = { D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
 })();

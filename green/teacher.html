@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그린 스타트업 선생님</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
+.brand{flex:1 1 260px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.brand h1{margin:0;font-size:clamp(24px,3vw,34px);line-height:1.1}
+#roomChip{font-weight:700;color:#bfe3cf;font-size:15px}
+#roomChip b{color:var(--sun)}
+.sesswrap{display:grid;gap:4px}
+.sesslbl{font-size:12px;font-weight:700;color:#bfe3cf}
+.sess{display:flex;gap:3px;background:#ffffff14;padding:3px;border-radius:12px;flex-wrap:wrap}
+.sess button{background:transparent;color:#cfe8da;min-width:50px;padding:0 8px;min-height:40px}
+.sess button[aria-pressed=true]{background:var(--sun);color:var(--deep)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:#ffffff1f;color:#fff;min-height:40px}
+.tools button:hover{background:#ffffff33}
+nav{display:flex;gap:3px;max-width:1320px;margin:12px auto 0;overflow-x:auto;scrollbar-width:none}
+nav button{flex:none;background:transparent;color:#cfe8da;font-weight:700;padding:0 14px;border-radius:12px 12px 0 0;white-space:nowrap;min-height:46px;display:flex;align-items:center;gap:6px}
+nav button:hover{color:#fff;background:#ffffff14}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink)}
+nav .stu{font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffffff26;color:#e3f4d0}
+nav button[aria-current=true] .stu{background:var(--track);color:var(--green)}
+nav .live .stu{background:var(--lime);color:var(--deep)}
+main{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 48px}
+.vh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 14px}
+.vh h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1}
+.vh p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.c2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.c2+.c2,.c2+.card,.card+.card,.card+.c2{margin-top:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--track)}
+.pill.on{background:var(--lime);color:var(--deep)}
+/* 접속 */
+.joinbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
+.qr{background:#fff;padding:14px;border-radius:16px;border:1px solid var(--line);line-height:0}
+.qr svg{width:min(260px,60vw);height:auto}
+.code{font-size:clamp(56px,8vw,96px);letter-spacing:.12em;line-height:1;color:var(--deep)}
+.url{font-weight:700;overflow-wrap:anywhere;color:var(--mute)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tbox{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+.tbox b{display:flex;align-items:center;gap:6px}
+.tbox span{display:inline-block;background:var(--track);border-radius:8px;padding:2px 8px;margin:4px 4px 0 0;font-size:14px}
+/* 현황판 */
+.board{padding:8px 18px 12px}
+.brow{display:grid;grid-template-columns:48px minmax(0,170px) minmax(0,1fr) auto;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.brow:last-child{border-bottom:0}
+.rk{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--track);font-size:20px}
+.brow.top .rk{background:var(--sun);color:var(--deep)}
+.rk svg{width:26px;height:26px}
+.nm{font-weight:800;font-size:19px;line-height:1.2;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.tr{position:relative;height:54px;background:var(--track);border-radius:14px;display:flex;align-items:center}
+.fill{height:100%;border-radius:14px;background:var(--green);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.brow.top .fill{background:linear-gradient(90deg,var(--green),#3fa95f 60%,var(--sun))}
+.start{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--mute);opacity:.7}
+.val{flex:none;margin-left:12px;font-size:clamp(20px,2.4vw,28px);line-height:1;white-space:nowrap}
+.dl{display:block;font:700 13px/1.3 "Noto Sans KR",sans-serif;color:var(--gain);margin-top:3px}
+.dl.none{color:var(--mute);font-weight:500}
+.ct{display:flex;gap:6px}
+.ct button{min-width:64px;padding:0 10px;font-size:15px}
+.ct button:hover{background:var(--green);color:#fff}
+.brow.pop .val{animation:pop .6s}
+@keyframes pop{30%{transform:scale(1.18);color:var(--green)}}
+body.show .ct{display:none}
+body.show .brow{grid-template-columns:56px minmax(0,220px) minmax(0,1fr);padding:16px 0}
+body.show .tr{height:68px}body.show .nm{font-size:24px}body.show .val{font-size:clamp(24px,3vw,36px)}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:700;font-size:13px}
+th.cur{color:var(--gain)}td.cur{background:color-mix(in srgb,var(--sun) 18%,transparent)}td.sum{font-weight:800}
+.log{list-style:none;margin:0;padding:0;max-height:380px;overflow:auto}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.log small{display:block;color:var(--mute);font-size:13px}
+.log button{min-height:40px;width:40px;padding:0;background:transparent;color:var(--mute);font-size:18px}
+.log button:hover{background:var(--track);color:var(--red)}
+/* 탐정단 */
+.wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.zone{background:var(--track);border-radius:16px;padding:10px;min-height:200px}
+.zone h4{margin:2px 4px 10px;font-size:17px;display:flex;justify-content:space-between}
+.ev{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;border:2px solid transparent;animation:drop .4s}
+@keyframes drop{from{transform:translateY(-8px);opacity:0}}
+.ev.star{border-color:var(--sun)}
+.ev.dup{opacity:.45}
+.ev .h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute)}
+.ev .h .w{margin-left:auto;background:var(--track);border-radius:6px;padding:0 6px}
+.ev .wh{font-weight:800;margin:4px 0 0}
+.ev .wt{margin:0;font-size:15px}
+.ev .bt{display:flex;gap:4px;margin-top:6px}
+.ev .bt button{min-height:32px;font-size:12px;padding:0 8px;border-radius:8px}
+.ev.star .bt [data-star]{background:var(--sun)}
+.ev.dup .bt [data-dup]{background:var(--mute);color:#fff}
+.award{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--sun) 16%,transparent)}
+.award b{font-size:14px;margin-right:6px}
+.award button{min-height:40px;font-size:14px;background:#fff}
+.award button:hover:not(:disabled){background:var(--green);color:#fff}
+/* 회사 */
+.comp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.co{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;border-top:6px solid var(--c)}
+.co .n{font-size:26px;line-height:1.15;margin:4px 0 8px;overflow-wrap:anywhere}
+.co p{margin:4px 0}
+/* 절약률 */
+.field{display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:10px;margin:8px 0}
+.field label{font-weight:700}.field small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700;color:var(--mute);min-height:32px}
+.bigr{font-size:clamp(64px,9vw,112px);line-height:1;color:var(--green)}
+.bar2{margin:10px 0}.bar2 span{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+.bar2 div{height:30px;border-radius:10px;background:var(--track);overflow:hidden}.bar2 i{display:block;height:100%;border-radius:10px;transition:width .5s}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--track);border-radius:14px;padding:12px}.stat b{display:block;font-size:24px;line-height:1.1}.stat span{font-size:13px;color:var(--mute)}
+.quote{margin-top:14px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--green) 12%,transparent);font-weight:500}
+/* 타이머 */
+.timerbox{display:grid;place-items:center;gap:14px}
+.timer{position:relative;width:min(300px,70vw);aspect-ratio:1}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:10}.rbg{stroke:var(--track)}
+.rfg{stroke:var(--green);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .25s linear}
+.timer.warn .rfg{stroke:var(--red)}.timer.warn .tnum{color:var(--red)}
+.tnum{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(56px,9vw,88px);line-height:1}
+.tsub{position:absolute;left:0;right:0;bottom:24%;text-align:center;color:var(--mute);font-size:14px;font-weight:700}
+.big2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}.big2 button{min-height:72px;font-size:18px}
+/* 퀴즈·버그 */
+.qcard{background:var(--deep);color:#fff;border-radius:20px;padding:clamp(20px,3vw,36px);min-height:170px;display:flex;flex-direction:column;justify-content:center}
+.qcard small{color:#bfe3cf;font-weight:700}
+.qcard p{margin:10px 0 0;font-size:clamp(24px,3.2vw,36px);line-height:1.3;font-weight:800}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.opt{position:relative;overflow:hidden;background:#fff;border:2px solid var(--line);border-radius:14px;min-height:64px;display:flex;align-items:center;padding:0 16px;font-size:20px;font-weight:800;gap:10px}
+.opt i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--green) 16%,transparent);z-index:0}
+.opt span{position:relative}.opt .c{margin-left:auto;font-size:16px;color:var(--mute)}
+.opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,#fff)}
+.opt.ok::after{content:"정답";position:relative;margin-left:10px;background:var(--green);color:#fff;border-radius:8px;padding:2px 8px;font-size:14px}
+.explain{margin-top:12px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--green) 12%,transparent);font-weight:500}
+.stmts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.stmts li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px;background:#fff;border:2px solid var(--line);border-radius:14px;font-size:17px}
+.stmts .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--track);font-weight:800}
+.stmts .why{display:block;margin-top:4px;font-weight:700;font-size:15px}
+.stmts .ok .n{background:var(--green);color:#fff}.stmts .bad .n{background:var(--red);color:#fff}
+.stmts .ok .why{color:var(--gain)}.stmts .bad .why{color:var(--red)}
+.subs{list-style:none;margin:0;padding:0}
+.subs li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.subs .k{font-weight:800;color:var(--mute)}.subs .res{font-weight:800}
+/* 피칭 */
+.order{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.order button{width:100%;display:flex;align-items:center;gap:10px;text-align:left}
+.order button[aria-current=true]{background:var(--sun);color:var(--deep)}
+.die{width:120px;height:120px;border-radius:24px;background:var(--sun);color:var(--deep);display:grid;place-items:center;font-size:72px;margin:0 auto;box-shadow:0 6px 0 #c99a1f}
+.die.roll{animation:shake .15s infinite}@keyframes shake{50%{transform:rotate(8deg) scale(1.05)}}
+.qtext{text-align:center;font-size:clamp(20px,2.6vw,26px);font-weight:800;margin:16px 0 0;min-height:2.6em}
+/* 시상 */
+.prizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.prize{background:var(--deep);color:#fff;border-radius:20px;padding:20px;text-align:center}
+.prize .ic{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;background:var(--sun);color:var(--deep)}
+.prize .ic svg{width:34px;height:34px}
+.prize h4{margin:0;font-size:20px}.prize p{margin:4px 0 10px;color:#bfe3cf;font-size:14px}
+.prize b{display:block;font-size:clamp(24px,3vw,32px);color:var(--sun);line-height:1.2;overflow-wrap:anywhere}
+.prize .chips{justify-content:center;margin-top:10px}
+.prize .chips button{background:#ffffff1f;color:#fff}.prize .chips button[aria-pressed=true]{background:var(--sun);color:var(--deep)}
+/* 방 고르기·대화상자 */
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.rooms button{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left;min-height:110px;display:block}
+.rooms .rc{font-size:34px;letter-spacing:.1em;color:var(--deep)}
+dialog{border:0;border-radius:20px;padding:0;width:min(480px,calc(100vw - 32px));background:#fff;color:var(--ink)}
+dialog::backdrop{background:#0b1f18a6}
+.dlg{padding:22px}.dlg h3{margin:0 0 4px;font-size:22px}.dlg p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cnt{display:flex;align-items:center;gap:10px}.cnt button{width:44px;padding:0}
+.wipe{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.dan{background:transparent;color:var(--red);border:2px solid color-mix(in srgb,var(--red) 40%,transparent)}
+.dan.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.amt-big{font-size:34px;text-align:center;margin:10px 0 2px}
+#dJudge{width:min(760px,calc(100vw - 32px))}
+.judge{padding:28px;text-align:center}
+.judge .z{font-weight:800;color:var(--green)}
+.judge .wh{font-size:clamp(28px,4vw,40px);line-height:1.2;margin:10px 0}
+.judge .wt{font-size:clamp(20px,2.6vw,26px);margin:0 0 6px}
+@media(max-width:1000px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.prizes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.c2,.cols,.joinbox{grid-template-columns:minmax(0,1fr)}.brow{grid-template-columns:44px minmax(0,1fr);gap:8px 12px}.brow .tr,.brow .ct{grid-column:1/-1}.opts{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="demo" class="demo-banner" hidden>체험 모드예요. 이 컴퓨터의 다른 탭끼리만 연결돼요 (연습용).</div>
+<header>
+  <div class="hrow">
+    <div class="brand"><h1 class="disp">우리 마을 그린 스타트업</h1><span id="roomChip"></span></div>
+    <div id="ctl" class="row" hidden>
+      <div class="sesswrap"><span class="sesslbl">지금 주는 점수가 기록될 차시</span><div class="sess" id="sess" role="group" aria-label="점수가 기록될 차시"></div></div>
+      <div class="tools"><button id="undo" type="button">↶ 되돌리기</button><button id="setb" type="button">설정·초기화</button><button id="leave" type="button">반 바꾸기</button></div>
+    </div>
+  </div>
+  <nav id="nav" aria-label="수업 활동"></nav>
+</header>
+<main id="main"><p class="muted center" style="margin-top:30vh">불러오는 중…</p></main>
+
+<dialog id="dAdd"><form class="dlg" id="fAdd" method="dialog">
+  <h3 id="aT">직접 입력</h3><p>깎을 때는 − 쪽을 누르세요.</p>
+  <div class="amt-big disp" id="aV"></div>
+  <div class="lbl">금액</div><div class="chips" id="aAmt"></div>
+  <div class="lbl">이유</div><div class="chips" id="aWhy"></div>
+  <div class="lbl"><label for="aMemo">메모 (선택)</label></div><input type="text" id="aMemo" maxlength="40" placeholder="예: 끝까지 디버깅 성공">
+  <div class="acts"><button type="button" id="aCancel">취소</button><button type="submit" class="pri">반영하기</button></div>
+</form></dialog>
+
+<dialog id="dSet"><form class="dlg" id="fSet" method="dialog">
+  <h3>모둠 설정</h3><p>학생이 1차시 '회사 등록'을 하면 이름이 자동으로 바뀌어요. 여기서 직접 고칠 수도 있어요.</p>
+  <div class="lbl">모둠 수</div>
+  <div class="cnt"><button type="button" id="cMinus" aria-label="모둠 줄이기">−</button><b id="cN" class="disp" style="font-size:26px">6</b><button type="button" id="cPlus" aria-label="모둠 늘리기">+</button></div>
+  <div class="lbl">이름</div><div class="names" id="names"></div>
+  <div class="acts"><button type="button" id="sCancel">취소</button><button type="submit" class="pri">저장</button></div>
+  <div class="wipe">
+    <div class="lbl">초기화 (테스트 후 수업 전에)</div>
+    <p>되돌릴 수 없어요. 학생 화면에서도 함께 지워져요.</p>
+    <div class="row"><button type="button" class="dan" data-wipe="log">기록만 지우기 (모둠·학생 유지)</button><button type="button" class="dan" data-wipe="all">완전히 처음으로</button><button type="button" class="dan" data-wipe="room">이 반 삭제</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="dJudge"><div class="judge" id="judge"></div></dialog>
+
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button type="button" id="tUndo">취소</button></div>
+
+<script src="lib/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(async function () {
+'use strict';
+const { DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store } = G;
+const $ = (id) => document.getElementById(id);
+const main = $('main');
+const ICON = {
+  crown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4C9 4 4 9 4 16c0 1.3.2 2.5.6 3.6l1.6-1.3C8 13 11.5 10 16 8.5 12 11 9.3 14 7.8 18.2 9 19.4 10.7 20 13 20c5 0 8-5 7-16z"/></svg>',
+  bug: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 9h12v5a6 6 0 0 1-12 0zm-4 1h3v2H2zm17 0h3v2h-3zM2 16h3v2H2zm17 0h3v2h-3z"/></svg>' };
+const QUICK = [[5, '협동·발표'], [10, '미션 성공'], [20, '심화 미션']];
+const WHYS = ['미션 성공', '심화 미션', '디버깅 성공', '협동·발표', '크라우드 펀딩', '기타'];
+const AMTS = [-10, -5, 5, 10, 20, 30, 50];
+const DIE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+const CO2 = 0.4781, PINE = 6.6; // kgCO2/kWh(약), 소나무 1그루 연간 흡수량(약, kg)
+// [탭 id, 이름, 학생 화면]
+const TABS = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 등록', 'company'], ['saving', '3차시 절약률', ''], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['bug', '5차시 AI 버그', 'bug'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
+
+const mode = await DB.init();
+$('demo').hidden = mode !== 'demo';
+if (mode === 'demo' && DB.error) $('demo').textContent = '체험 모드예요 (Firebase에 연결하지 못했어요: ' + DB.error + ')';
+
+let room = new URLSearchParams(location.search).get('room') || store.get('g_t_room', '');
+let data = {}, unsub = null, tab = store.get('g_t_tab', 'join'), built = '', lastPop = null;
+if (!TABS.some((t) => t[0] === tab)) tab = 'join';
+const R = () => `rooms/${room}`;
+const P = (p) => `rooms/${room}/${p}`;
+const ses = () => Math.min(6, Math.max(1, num(data.session, 1)));
+const teams = () => teamList(data);
+const team = (id) => teams().find((t) => t.id === id);
+const players = () => list(data.players);
+const chips = (sel, attr) => teams().map((t) => `<button type="button" ${attr}="${t.id}" aria-pressed="${t.id === sel}"><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)}</button>`).join('');
+
+/* ---------- 알림·점수 ---------- */
+let toastT = null, undoKey = null;
+function toast(msg, key) { $('tMsg').textContent = msg; undoKey = key || null; $('tUndo').hidden = !key; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 4000); }
+$('tUndo').onclick = () => { if (undoKey) DB.remove(P('log/' + undoKey)); $('toast').classList.remove('on'); };
+async function add(teamId, amt, why, memo, s) {
+  if (!amt || !team(teamId)) return;
+  const key = newKey(); lastPop = teamId;
+  await DB.set(P('log/' + key), { team: teamId, amt, why, memo: memo || '', s: s || ses(), t: Date.now() });
+  toast(`${tName(data, teamId)} ${sgn(amt)} · ${why}`, key);
+}
+
+/* ---------- 반 고르기 ---------- */
+async function roomPicker(msg) {
+  if (unsub) { unsub(); unsub = null; }
+  room = ''; store.set('g_t_room', ''); history.replaceState(null, '', location.pathname + (mode === 'demo' && /demo=1/.test(location.search) ? '?demo=1' : ''));
+  $('ctl').hidden = true; $('nav').innerHTML = ''; $('roomChip').textContent = '선생님 화면';
+  const all = (await DB.get('rooms')) || {};
+  const mine = Object.entries(all).filter(([, r]) => r && r.meta && r.meta.app === 'green').sort((a, b) => (b[1].meta.created || 0) - (a[1].meta.created || 0));
+  main.innerHTML = `<div class="vh"><div><h2 class="disp">반 고르기</h2><p>반마다 방을 하나 만들고, 1~6차시 내내 같은 방을 열어요. 기업가치가 이어져요.</p></div></div>
+    ${msg ? `<p style="color:var(--red);font-weight:700">${esc(msg)}</p>` : ''}
+    <div class="card" style="max-width:560px"><b>새 반 만들기</b>
+      <div class="row" style="margin-top:10px"><input type="text" id="rn" class="grow" placeholder="예) 2학년 3반" maxlength="20" style="flex:1 1 200px;width:auto"><button type="button" id="rc" class="pri">만들기</button></div></div>
+    <h3 style="margin:24px 0 10px">만든 반 (${mine.length})</h3>
+    <div class="rooms">${mine.map(([code, r]) => `<button type="button" data-room="${esc(code)}"><div class="rc disp">${esc(code)}</div><b>${esc(r.meta.name || '')}</b><div class="muted small">학생 ${Object.keys(r.players || {}).length}명</div></button>`).join('') || '<p class="muted">아직 없어요.</p>'}</div>`;
+  $('rc').onclick = async () => {
+    const name = $('rn').value.trim() || '우리 반';
+    let code;
+    for (let i = 0; i < 50; i++) { code = String(1000 + Math.floor(Math.random() * 9000)); if (!all[code]) break; }
+    await DB.set(`rooms/${code}`, { meta: { name, app: 'green', created: Date.now() }, teams: defaultTeams(6), session: 1, phase: { act: 'join', t: Date.now() } });
+    tab = 'join'; store.set('g_t_tab', 'join');
+    openRoom(code);
+  };
+  $('rn').onkeydown = (e) => { if (e.key === 'Enter') $('rc').click(); };
+  main.querySelectorAll('[data-room]').forEach((b) => { b.onclick = () => openRoom(b.dataset.room); });
+}
+function openRoom(code) {
+  room = code; store.set('g_t_room', code); built = '';
+  history.replaceState(null, '', location.pathname + '?room=' + code + (/demo=1/.test(location.search) ? '&demo=1' : ''));
+  if (unsub) unsub();
+  unsub = DB.on(R(), (v) => {
+    if (!v || !v.meta) { roomPicker('그 반이 없어요. 새로 만들어 주세요.'); return; }
+    data = v; render();
+  });
+}
+$('leave').onclick = () => roomPicker();
+
+/* ---------- 화면 그리기 ---------- */
+function setTab(t) {
+  tab = t; store.set('g_t_tab', t); built = '';
+  Object.values(timers).forEach((x) => x.stop());
+  const act = (TABS.find((x) => x[0] === t) || [])[2] || 'board';
+  if ((data.phase || {}).act !== act) DB.set(P('phase'), { act, t: Date.now() });
+  render();
+}
+function render() {
+  $('ctl').hidden = false;
+  $('roomChip').innerHTML = `방 <b class="disp" style="font-size:20px">${esc(room)}</b> · ${esc((data.meta || {}).name || '')} · 학생 ${players().length}명 · ${mode === 'demo' ? '체험 모드' : '실시간 연결'}`;
+  $('sess').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<button type="button" data-s="${n}" aria-pressed="${ses() === n}">${n}차시</button>`).join('');
+  $('undo').disabled = !logList(data).length;
+  const act = (data.phase || {}).act;
+  $('nav').innerHTML = TABS.map(([id, name, a]) => `<button type="button" data-tab="${id}" aria-current="${id === tab}" class="${a && a === act ? 'live' : ''}">${name}${a && a !== 'join' ? '<span class="stu">학생</span>' : ''}</button>`).join('');
+  if (built !== tab) { V[tab].build(); built = tab; }
+  V[tab].update();
+  lastPop = null;
+}
+$('nav').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
+$('sess').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b && +b.dataset.s !== ses()) { DB.set(P('session'), +b.dataset.s); toast(`이제부터 주는 점수는 ${b.dataset.s}차시 기록으로 들어가요`); } };
+$('undo').onclick = () => { const l = logList(data).pop(); if (l) { DB.remove(P('log/' + l.id)); toast('마지막 기록을 지웠어요'); } };
+// 활동 화면 공통: 상 주기 버튼 [data-aw]
+main.addEventListener('click', (e) => { const b = e.target.closest('[data-aw]'); if (b) add(b.dataset.aw, +b.dataset.amt, b.dataset.why, b.dataset.memo || ''); });
+const awardBtns = (amt, why, memo) => teams().map((t) => `<button type="button" data-aw="${t.id}" data-amt="${amt}" data-why="${esc(why)}" data-memo="${esc(memo || '')}">${esc(t.name)}</button>`).join('');
+
+const V = {};
+
+/* ---------- 접속 ---------- */
+V.join = {
+  build() {
+    const url = joinUrl(room);
+    let qr = '<div style="padding:30px">QR을 못 불러왔어요 (lib 폴더 확인)</div>';
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr = q.createSvgTag({ cellSize: 8, margin: 0 }); } catch (e) { /* */ }
+    main.innerHTML = `<div class="card"><div class="joinbox"><div class="qr">${qr}</div>
+      <div><div class="muted" style="font-weight:700">학생 노트북·휴대폰으로 QR을 찍거나 주소에 들어와 방 번호를 넣어요</div>
+      <div class="code disp">${esc(room)}</div><div class="url">${esc(url)}</div>
+      <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠만 골라요. 위쪽 탭 중 <span class="pill">학생</span> 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
+      <div class="card"><h3 id="jCount"></h3><div class="tgrid" id="jTeams"></div></div>`;
+  },
+  update() {
+    const ps = players();
+    $('jCount').textContent = `들어온 학생 ${ps.length}명`;
+    $('jTeams').innerHTML = teams().map((t) => { const m = ps.filter((p) => p.team === t.id); return `<div class="tbox"><b><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)} <span class="muted small">${m.length}명</span></b><div>${m.map((p) => `<span>${esc(p.nick)}</span>`).join('')}</div></div>`; }).join('');
+  },
+};
+
+/* ---------- 현황판 ---------- */
+V.board = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">기업가치 현황판</h2><p>모든 모둠은 1억 원으로 출발! 펀딩 점수까지 합친 최종 1위가 유니콘 기업이에요.</p></div><button type="button" id="show" aria-pressed="false">발표 모드</button></div>
+      <section class="card board" id="board" aria-label="기업가치 순위"></section>
+      <p class="muted small" style="margin:8px 4px 0">+5백만 협동·발표 · +1천만 미션 성공 · +2천만 심화 미션 · ⋯ 직접 입력</p>
+      <div class="cols"><section class="card"><h3>차시별 획득</h3><div class="scroll"><table id="tbl"></table></div></section><section class="card"><h3>최근 기록</h3><ul class="log" id="log"></ul></section></div>`;
+    $('show').onclick = () => { const on = document.body.classList.toggle('show'); $('show').setAttribute('aria-pressed', on); $('show').textContent = on ? '편집 모드' : '발표 모드'; V.board.update(); };
+    $('board').onclick = (e) => {
+      const row = e.target.closest('.brow'), b = e.target.closest('button'); if (!row || !b) return;
+      if (b.dataset.q) add(row.dataset.id, +b.dataset.q, b.dataset.w);
+      else if (b.dataset.more) openAdd(row.dataset.id);
+    };
+    $('log').onclick = (e) => { const b = e.target.closest('[data-del]'); if (b) DB.remove(P('log/' + b.dataset.del)); };
+  },
+  update() {
+    const logs = logList(data), s = ses();
+    const vals = teams().map((t) => ({ ...t, v: C.START + logs.reduce((a, l) => a + (l.team === t.id ? l.amt : 0), 0), d: logs.reduce((a, l) => a + (l.team === t.id && l.s === s ? l.amt : 0), 0) }));
+    const max = Math.max(200, ...vals.map((x) => x.v));
+    const ranked = [...vals].sort((a, b) => b.v - a.v);
+    const top = ranked[0] && ranked[0].v > C.START && (!ranked[1] || ranked[0].v > ranked[1].v) ? ranked[0].id : null;
+    const order = document.body.classList.contains('show') ? ranked : vals;
+    $('board').innerHTML = order.map((t) => `<div class="brow${t.id === top ? ' top' : ''}${t.id === lastPop ? ' pop' : ''}" data-id="${t.id}">
+      <div class="rk disp">${t.id === top ? ICON.crown : ranked.findIndex((x) => x.id === t.id) + 1}</div>
+      <div class="nm"><span class="dot" style="background:${tColor(data, t.id)}"></span><span>${esc(t.name)}</span></div>
+      <div class="tr"><div class="start" style="left:${C.START / max * 76}%" title="출발선 1억"></div><div class="fill" style="width:${Math.max(2, t.v / max * 76)}%"></div>
+        <div class="val disp">${fmt(t.v)}<span class="dl${t.d ? '' : ' none'}">${s}차시 ${t.d ? sgn(t.d) : '획득 전'}</span></div></div>
+      <div class="ct">${QUICK.map(([a, w]) => `<button type="button" data-q="${a}" data-w="${w}" title="${w}">+${fmt(a)}</button>`).join('')}<button type="button" data-more="1" aria-label="${esc(t.name)} 직접 입력" style="min-width:44px;font-size:20px">⋯</button></div></div>`).join('');
+    const sums = vals.map((t) => [1, 2, 3, 4, 5, 6].map((n) => logs.reduce((a, l) => a + (l.team === t.id && l.s === n ? l.amt : 0), 0)));
+    $('tbl').innerHTML = `<thead><tr><th>모둠</th>${[1, 2, 3, 4, 5, 6].map((n) => `<th class="${n === s ? 'cur' : ''}">${n}차시</th>`).join('')}<th>기업가치</th></tr></thead><tbody>` +
+      vals.map((t, i) => `<tr><td><b>${esc(t.name)}</b></td>${sums[i].map((x, j) => `<td class="${j + 1 === s ? 'cur' : ''}">${x ? sgn(x) : '·'}</td>`).join('')}<td class="sum">${fmt(t.v)}</td></tr>`).join('') + '</tbody>';
+    const recent = [...logs].reverse().slice(0, 50);
+    $('log').innerHTML = recent.length ? recent.map((l) => `<li><div><b>${esc(tName(data, l.team))}</b> · ${esc(l.why)}${l.memo ? ' – ' + esc(l.memo) : ''}<small>${l.s}차시 · ${new Date(l.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</small></div><span class="amt${l.amt < 0 ? ' neg' : ''}">${sgn(l.amt)}</span><button type="button" data-del="${esc(l.id)}" aria-label="이 기록 지우기">✕</button></li>`).join('') : '<li class="empty">아직 기록이 없어요. 모둠 줄의 버튼을 누르면 여기에 쌓여요.</li>';
+  },
+};
+let cur = { team: null, amt: 10, why: '미션 성공' };
+function drawAdd() {
+  $('aT').textContent = tName(data, cur.team) + ' 직접 입력'; $('aV').textContent = sgn(cur.amt);
+  $('aAmt').innerHTML = AMTS.map((a) => `<button type="button" data-a="${a}" aria-pressed="${a === cur.amt}">${sgn(a)}</button>`).join('');
+  $('aWhy').innerHTML = WHYS.map((w) => `<button type="button" data-w="${w}" aria-pressed="${w === cur.why}">${w}</button>`).join('');
+}
+function openAdd(teamId) { cur = { team: teamId, amt: 10, why: '미션 성공' }; $('aMemo').value = ''; drawAdd(); $('dAdd').showModal(); }
+$('aAmt').onclick = (e) => { const b = e.target.closest('[data-a]'); if (b) { cur.amt = +b.dataset.a; drawAdd(); } };
+$('aWhy').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) { cur.why = b.dataset.w; drawAdd(); } };
+$('aCancel').onclick = () => $('dAdd').close();
+$('fAdd').onsubmit = (e) => { e.preventDefault(); add(cur.team, cur.amt, cur.why, $('aMemo').value.trim()); $('dAdd').close(); };
+
+/* ---------- 1차시 탐정단 ---------- */
+V.detect = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">에너지 낭비 탐정단: 증거 벽</h2><p>학생이 "어디서 · 무엇이 · 언제"를 제출하면 바로 여기에 붙어요. 겹치는 증거는 '중복'을 눌러 빼세요.</p></div>
+      <div class="row"><button type="button" id="dOpen" class="pri big"></button><button type="button" id="dJudgeBtn" class="sun big">증거 심사 (랜덤)</button></div></div>
+      <div class="c2"><div class="card"><h3>모둠별 증거 수 <span class="muted small" id="dTotal"></span></h3><div class="bars" id="dBars"></div></div>
+      <div class="card"><h3>상 주기</h3><div class="award" style="margin-bottom:10px"><b>가장 많이 찾은 모둠 +1천만</b><button type="button" id="dAw1"></button></div><div class="award"><b>★ 기발한 증거 모둠 +5백만</b><button type="button" id="dAw2"></button></div>
+      <p class="muted small" style="margin:10px 0 0">증거 카드의 ★를 누르면 기발한 증거로 표시돼요. 부적절한 글은 ✕로 지우세요.</p></div></div>
+      <div class="wall" id="dWall" style="margin-top:16px"></div>`;
+    $('dOpen').onclick = () => DB.set(P('detect/open'), !(data.detect || {}).open);
+    $('dWall').onclick = (e) => {
+      const card = e.target.closest('.ev'), b = e.target.closest('button'); if (!card || !b) return;
+      const k = card.dataset.k, it = (data.detectItems || {})[k] || {};
+      if (b.dataset.dup != null) DB.set(P(`detectItems/${k}/dup`), !it.dup);
+      else if (b.dataset.star != null) DB.set(P(`detectItems/${k}/star`), !it.star);
+      else if (b.dataset.del != null) DB.remove(P('detectItems/' + k));
+    };
+    $('dJudgeBtn').onclick = () => judge();
+    $('dAw1').onclick = () => {
+      const top = this.counts().filter((x) => x.n > 0); if (!top.length) return;
+      const best = top[0].n; top.filter((x) => x.n === best).forEach((x) => add(x.id, 10, '미션 성공', '탐정단 최다 증거'));
+      DB.set(P('detect/aw1'), true);
+    };
+    $('dAw2').onclick = () => {
+      const given = (data.detect || {}).aw2 || {};
+      const ts = [...new Set(this.items().filter((i) => i.star && !i.dup).map((i) => i.team))].filter((t) => !given[t] && team(t));
+      ts.forEach((t) => { add(t, 5, '협동·발표', '탐정단 기발한 증거'); DB.set(P('detect/aw2/' + t), true); });
+    };
+  },
+  items() { return list(data.detectItems).sort((a, b) => num(b.t, 0) - num(a.t, 0)); },
+  counts() { const its = this.items().filter((i) => !i.dup); return teams().map((t) => ({ ...t, n: its.filter((i) => i.team === t.id).length })).sort((a, b) => b.n - a.n); },
+  update() {
+    const d = data.detect || {}, its = this.items(), cs = this.counts(), max = Math.max(1, ...cs.map((x) => x.n));
+    $('dOpen').textContent = d.open ? '접수 마감하기' : '증거 접수 시작';
+    $('dOpen').className = (d.open ? 'alarm' : 'pri') + ' big';
+    $('dTotal').textContent = `· 전체 ${its.filter((i) => !i.dup).length}개 (중복 ${its.filter((i) => i.dup).length}개 제외)`;
+    $('dBars').innerHTML = cs.map((x) => `<div class="b"><span><span class="dot" style="background:${tColor(data, x.id)}"></span>${esc(x.name)}</span><div class="t"><i style="width:${x.n / max * 100}%;background:${tColor(data, x.id)}"></i></div><span class="n">${x.n}개</span></div>`).join('');
+    const stars = [...new Set(its.filter((i) => i.star && !i.dup).map((i) => i.team))].filter((t) => !(d.aw2 || {})[t] && team(t));
+    $('dAw1').textContent = d.aw1 ? '지급 완료' : (cs[0] && cs[0].n ? cs.filter((x) => x.n === cs[0].n).map((x) => x.name).join(', ') + '에게 주기' : '증거가 아직 없어요');
+    $('dAw1').disabled = !!d.aw1 || !(cs[0] && cs[0].n);
+    $('dAw2').textContent = stars.length ? stars.map((t) => tName(data, t)).join(', ') + '에게 주기' : '★ 표시된 증거가 없어요';
+    $('dAw2').disabled = !stars.length;
+    $('dWall').innerHTML = C.ZONES.map(([z, zn]) => { const zs = its.filter((i) => i.zone === z); return `<div class="zone"><h4><span>${zn}</span><span class="muted">${zs.length}</span></h4>${zs.map((i) => `<div class="ev${i.dup ? ' dup' : ''}${i.star ? ' star' : ''}" data-k="${esc(i.id)}">
+      <div class="h"><span class="dot" style="background:${tColor(data, i.team)}"></span>${esc(tName(data, i.team))}<span class="w">${esc(i.when)}</span></div>
+      <p class="wh">${esc(i.where)}</p><p class="wt">${esc(i.what)}</p>
+      <div class="bt"><button type="button" data-dup>중복</button><button type="button" data-star>★</button><button type="button" data-del aria-label="이 증거 지우기">✕</button></div></div>`).join('') || '<p class="muted small" style="margin:4px">아직 없어요</p>'}</div>`; }).join('');
+  },
+};
+function judge() {
+  const its = V.detect.items().filter((i) => !i.dup);
+  const j = $('judge');
+  if (!its.length) { j.innerHTML = '<p class="wt">심사할 증거가 아직 없어요.</p><div class="acts" style="justify-content:center"><button type="button" class="pri" data-close>닫기</button></div>'; }
+  else {
+    const i = its[Math.floor(Math.random() * its.length)];
+    const zn = (C.ZONES.find((z) => z[0] === i.zone) || ['', ''])[1];
+    j.innerHTML = `<div class="z">${esc(zn)} · ${esc(tName(data, i.team))} · ${esc(i.when)}</div><p class="wh disp">${esc(i.where)}</p><p class="wt">${esc(i.what)}</p>
+      <p class="muted">이건 진짜 에너지 낭비일까? 어떻게 하면 줄일 수 있을까?</p>
+      <div class="acts" style="justify-content:center"><button type="button" class="sun" data-star="${esc(i.id)}">★ 기발한 증거</button><button type="button" class="ghost" data-dupk="${esc(i.id)}">낭비 아님 (제외)</button><button type="button" data-again>다시 뽑기</button><button type="button" class="pri" data-close>닫기</button></div>`;
+  }
+  if (!$('dJudge').open) $('dJudge').showModal();
+}
+$('judge').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.close != null) $('dJudge').close();
+  else if (b.dataset.again != null) judge();
+  else if (b.dataset.star) { DB.set(P(`detectItems/${b.dataset.star}/star`), true); $('dJudge').close(); }
+  else if (b.dataset.dupk) { DB.set(P(`detectItems/${b.dataset.dupk}/dup`), true); $('dJudge').close(); }
+};
+
+/* ---------- 1차시 회사 등록 ---------- */
+V.company = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">우리 회사를 소개합니다</h2><p>모둠이 회사 이름·해결할 문제·한 줄 소개를 등록하면 현황판 이름도 자동으로 바뀌어요.</p></div><span class="pill" id="coCnt"></span></div><div class="comp" id="coGrid"></div>`;
+  },
+  update() {
+    const co = data.company || {}, ts = teams();
+    $('coCnt').textContent = `등록 ${ts.filter((t) => co[t.id]).length} / ${ts.length}`;
+    $('coGrid').innerHTML = ts.map((t) => { const c = co[t.id]; return `<div class="co" style="--c:${tColor(data, t.id)}"><div class="muted small">${esc(t.id.replace('t', ''))}모둠${c && c.nick ? ' · 등록: ' + esc(c.nick) : ''}</div>
+      ${c ? `<div class="n disp">${esc(c.name)}</div><p><b>해결할 문제</b> ${esc(c.problem)}</p><p class="muted">${esc(c.intro || '')}</p>` : '<div class="n disp muted">등록 전</div><p class="muted">학생 화면에서 등록하면 여기에 떠요.</p>'}</div>`; }).join('');
+  },
+};
+
+/* ---------- 3차시 절약률 ---------- */
+let svTeam = null;
+const svIds = ['svTotal', 'svOn', 'svW', 'svH', 'svD', 'svP', 'svR'];
+function svCalc(total, on) {
+  const g = (id) => Math.max(0, num(($(id) || {}).value, 0));
+  const rate = total > 0 ? Math.min(1, Math.max(0, (total - on) / total)) : 0;
+  const kwh = g('svW') / 1000 * g('svH') * g('svD') * rate * Math.max(1, g('svR'));
+  return { rate, kwh, won: kwh * g('svP'), co2: kwh * CO2, pine: kwh * CO2 / PINE };
+}
+const nf = (v, d = 0) => v.toLocaleString('ko-KR', { maximumFractionDigits: d });
+V.saving = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">절약률 측정기 결과 계산</h2><p>마이크로비트 화면에 나온 두 변수 값을 그대로 넣으세요.</p></div></div>
+    <div class="c2"><div class="card">
+      <div class="lbl">모둠</div><div class="chips" id="svTeams"></div>
+      <div class="field"><label for="svTotal">전체시간<small>측정한 전체 시간</small></label><input type="number" id="svTotal" min="1" value="60"></div>
+      <div class="field"><label for="svOn">켜짐시간<small>선풍기가 실제로 돈 시간</small></label><input type="number" id="svOn" min="0" value="24"></div>
+      <details><summary>환산 기준 바꾸기</summary>
+        <div class="field"><label for="svW">선풍기 소비전력 (W)</label><input type="number" id="svW" min="1" value="40"></div>
+        <div class="field"><label for="svH">하루 사용 시간</label><input type="number" id="svH" min="1" value="8"></div>
+        <div class="field"><label for="svD">한 해 사용 일수<small>여름 약 3개월</small></label><input type="number" id="svD" min="1" value="90"></div>
+        <div class="field"><label for="svP">전기요금 (원/kWh)<small>대략적인 값</small></label><input type="number" id="svP" min="1" value="150"></div>
+        <div class="field"><label for="svR">설치할 교실·집 수</label><input type="number" id="svR" min="1" value="1"></div></details>
+      <div class="row" style="margin-top:12px"><button type="button" class="pri" id="svSave">이 결과를 모둠 기록으로 저장</button></div></div>
+    <div class="card"><div class="lbl">절약률</div><div class="bigr disp" id="svRate"></div>
+      <div class="bar2"><span>항상 켜 둔 선풍기</span><div><i style="width:100%;background:var(--red)"></i></div></div>
+      <div class="bar2"><span id="svOnLbl"></span><div><i id="svBar" style="background:var(--green)"></i></div></div>
+      <div class="stats" id="svStats"></div><div class="quote" id="svQuote"></div>
+      <div class="row" style="margin-top:12px"><button type="button" id="svCopy">피칭 문장 복사</button></div></div></div>
+    <section class="card"><h3>모둠별 절약률 (그린 임팩트상 후보)</h3><div class="scroll"><table id="svTbl"></table></div></section>`;
+    try { const p = store.get('g_calc', {}); svIds.forEach((id) => { if (p[id] != null) $(id).value = p[id]; }); } catch (e) { /* */ }
+    svIds.forEach((id) => $(id).addEventListener('input', () => { const p = {}; svIds.forEach((k) => { p[k] = $(k).value; }); store.set('g_calc', p); this.calc(); }));
+    $('svTeams').onclick = (e) => { const b = e.target.closest('[data-sv]'); if (!b) return; svTeam = b.dataset.sv; const s = (data.saving || {})[svTeam]; if (s) { $('svTotal').value = s.total; $('svOn').value = s.on; } this.update(); };
+    $('svSave').onclick = () => { const total = num($('svTotal').value, 0), on = Math.min(total, Math.max(0, num($('svOn').value, 0))); if (!svTeam || !(total > 0)) return; DB.set(P('saving/' + svTeam), { total, on }); toast(`${tName(data, svTeam)} 절약률 ${Math.round((total - on) / total * 100)}% 저장`); };
+    $('svCopy').onclick = async () => { try { await navigator.clipboard.writeText($('svQuote').textContent); toast('피칭 문장을 복사했어요'); } catch (e) { toast('복사가 막혀 있어요. 문장을 직접 드래그해 복사하세요.'); } };
+  },
+  calc() {
+    const total = num($('svTotal').value, 0), on = Math.min(total, Math.max(0, num($('svOn').value, 0)));
+    const r = svCalc(total, on), pct = Math.round(r.rate * 100);
+    $('svRate').textContent = total > 0 ? pct + '%' : '–';
+    $('svBar').style.width = (total > 0 ? 100 - pct : 0) + '%';
+    $('svOnLbl').textContent = `센서로 제어한 선풍기 (${total > 0 ? 100 - pct : 0}%만 작동)`;
+    $('svStats').innerHTML = [[nf(r.kwh, 1) + ' kWh', '한 해 아낀 전기'], [nf(Math.round(r.won / 10) * 10) + '원', '아낀 전기요금'], [nf(r.co2, 1) + ' kg', '줄인 이산화탄소'], [nf(r.pine, 1) + '그루', '소나무가 1년 동안 흡수하는 양']].map(([b, s]) => `<div class="stat"><b class="disp">${b}</b><span>${s}</span></div>`).join('');
+    $('svQuote').textContent = `"${svTeam ? tName(data, svTeam) : '우리'} 스마트 선풍기는 센서 덕분에 전기를 ${pct}% 아껴요! 여름 한 철이면 약 ${nf(r.kwh, 1)}kWh, 전기요금 약 ${nf(Math.round(r.won / 10) * 10)}원, 이산화탄소 약 ${nf(r.co2, 1)}kg을 줄여요. 소나무 ${nf(r.pine, 1)}그루를 심은 효과예요."`;
+    $('svSave').disabled = !svTeam || !(total > 0);
+  },
+  update() {
+    if (svTeam && !team(svTeam)) svTeam = null;
+    $('svTeams').innerHTML = chips(svTeam, 'data-sv');
+    this.calc();
+    const sv = data.saving || {};
+    const rows = teams().filter((t) => sv[t.id] && num(sv[t.id].total, 0) > 0).map((t) => ({ t, total: num(sv[t.id].total, 1), on: num(sv[t.id].on, 0) })).map((x) => ({ ...x, r: (x.total - x.on) / x.total })).sort((a, b) => b.r - a.r);
+    $('svTbl').innerHTML = rows.length ? `<thead><tr><th>모둠</th><th>전체시간</th><th>켜짐시간</th><th>절약률</th></tr></thead><tbody>` + rows.map((x, i) => `<tr><td><b>${i === 0 ? '1위 · ' : ''}${esc(x.t.name)}</b></td><td>${nf(x.total)}</td><td>${nf(x.on)}</td><td class="sum">${Math.round(x.r * 100)}%</td></tr>`).join('') + '</tbody>' : '<tbody><tr><td class="empty">모둠을 고르고 "모둠 기록으로 저장"을 누르면 여기에 쌓여요.</td></tr></tbody>';
+  },
+};
+
+/* ---------- 타이머 (멧돼지·피칭 공용) ---------- */
+let ac = null;
+function beep(f = 880, d = 0.3, n = 1) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * (d + 0.08); o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.start(t); o.stop(t + d); } } catch (e) { /* */ } }
+const timers = {};
+function Timer(boxId, presets, onEnd) {
+  if (timers[boxId]) timers[boxId].stop();
+  const box = $(boxId); let total = presets[0][0], left = total * 1000, end = 0, iv = null, label = presets[0][1], last = -1;
+  box.innerHTML = `<div class="timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rbg" cx="60" cy="60" r="52"/><circle class="rfg" cx="60" cy="60" r="52" pathLength="100"/></svg><div class="tnum disp"></div><div class="tsub"></div></div>
+    <div class="chips">${presets.map(([s, l], i) => `<button type="button" data-p="${i}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
+    <div class="row"><button type="button" class="pri" data-go>시작</button><button type="button" data-rs>처음부터</button></div>`;
+  const tm = box.querySelector('.timer'), fg = box.querySelector('.rfg'), tn = box.querySelector('.tnum'), ts = box.querySelector('.tsub'), go = box.querySelector('[data-go]');
+  function draw() { const s = Math.ceil(left / 1000); tn.textContent = s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s; ts.textContent = label; fg.style.strokeDashoffset = 100 * (1 - left / (total * 1000)); tm.classList.toggle('warn', s <= 10 && left > 0 && total > 10); go.textContent = iv ? '멈춤' : (left < total * 1000 && left > 0 ? '계속' : '시작'); }
+  function stop() { clearInterval(iv); iv = null; draw(); }
+  function tick() { left = Math.max(0, end - Date.now()); const s = Math.ceil(left / 1000); if (s <= 3 && s > 0 && last !== s) beep(660, 0.12); last = s; if (left <= 0) { stop(); beep(880, 0.35, 3); if (onEnd) onEnd(label); } draw(); }
+  go.onclick = () => { if (iv) { left = Math.max(0, end - Date.now()); stop(); return; } if (left <= 0) left = total * 1000; beep(20, 0.01); end = Date.now() + left; iv = setInterval(tick, 200); draw(); };
+  box.querySelector('[data-rs]').onclick = () => { left = total * 1000; stop(); };
+  box.querySelector('.chips').onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; [total, label] = presets[+b.dataset.p]; left = total * 1000; stop(); box.querySelectorAll('[data-p]').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
+  draw();
+  timers[boxId] = { stop() { clearInterval(iv); iv = null; } };
+}
+
+/* ---------- 4차시 멧돼지 ---------- */
+let bG = null, bB = null;
+V.boar = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">멧돼지 잠입 챌린지</h2><p>1분 작전 → 30초 잠입. 경보가 울리면 경비 모둠, 못 울리면 멧돼지 모둠 +1천만.</p></div></div>
+    <div class="c2"><div class="card timerbox" id="boarTimer"></div><div class="card">
+      <div class="lbl">경비 모둠 (센서 설치)</div><div class="chips" id="bGuard"></div>
+      <div class="lbl">멧돼지 모둠 (잠입)</div><div class="chips" id="bBoar"></div>
+      <div class="big2"><button type="button" class="alarm" id="bAlarm">경보 울림! 경비 성공</button><button type="button" class="pri" id="bSteal">가져감! 멧돼지 승리</button></div>
+      <div class="lbl">라운드 기록</div><ul class="log" id="bLog"></ul></div></div>`;
+    Timer('boarTimer', [[60, '1분 작전'], [30, '30초 잠입']], (l) => { if (l === '30초 잠입') toast('시간 끝! 경보가 울렸는지 판정하세요'); });
+    $('bGuard').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) { bG = b.dataset.g; this.update(); } };
+    $('bBoar').onclick = (e) => { const b = e.target.closest('[data-b]'); if (b) { bB = b.dataset.b; this.update(); } };
+    const win = (w) => { if (!(bG && bB && bG !== bB)) return; DB.set(P('boar/' + newKey()), { g: bG, b: bB, w, t: Date.now() }); if (w === 'g') beep(1200, 0.15, 4); add(w === 'g' ? bG : bB, 10, '미션 성공', w === 'g' ? '멧돼지 챌린지 경비 성공' : '멧돼지 챌린지 멧돼지 승리'); };
+    $('bAlarm').onclick = () => win('g'); $('bSteal').onclick = () => win('b');
+  },
+  update() {
+    if (bG && !team(bG)) bG = null; if (bB && !team(bB)) bB = null;
+    $('bGuard').innerHTML = chips(bG, 'data-g'); $('bBoar').innerHTML = chips(bB, 'data-b');
+    const ok = bG && bB && bG !== bB; $('bAlarm').disabled = !ok; $('bSteal').disabled = !ok;
+    const rs = list(data.boar).sort((a, b) => num(b.t, 0) - num(a.t, 0));
+    $('bLog').innerHTML = rs.length ? rs.map((r, i) => `<li><div><b>${rs.length - i}라운드</b> · ${r.w === 'g' ? '경비 성공' : '멧돼지 승리'}<small>경비 ${esc(tName(data, r.g))} · 멧돼지 ${esc(tName(data, r.b))}</small></div><span class="amt">+1천만</span><span>${esc(tName(data, r.w === 'g' ? r.g : r.b))}</span></li>`).join('') : '<li class="empty">두 모둠을 고르고 판정 버튼을 누르세요. 이긴 모둠에 +1천만이 자동으로 들어가요.</li>';
+  },
+};
+
+/* ---------- 4차시 센서 퀴즈 ---------- */
+V.quiz = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">이 문제엔 어떤 센서?</h2><p>학생이 각자 노트북에서 답을 골라요. 다 고르면 '정답 공개'.</p></div><span class="pill on" id="qCnt"></span></div>
+      <div class="qcard"><small id="qNum"></small><p id="qText"></p></div>
+      <div class="opts" id="qOpts"></div><div class="explain" id="qExp" hidden></div>
+      <div class="row" style="margin-top:12px"><button type="button" id="qPrev">← 이전</button><button type="button" class="pri big" id="qShow"></button><button type="button" id="qNext">다음 →</button><span class="grow"></span><button type="button" class="sun" id="qAw"></button></div>
+      <div class="card" style="margin-top:14px"><h3>모둠별 정답률</h3><div class="bars" id="qBars"></div></div>`;
+    const go = (d) => { const qi = Math.min(C.QUIZ.length - 1, Math.max(0, this.qi() + d)); DB.set(P('quiz'), { qi, reveal: false, aw: (data.quiz || {}).aw || null }); };
+    $('qPrev').onclick = () => go(-1); $('qNext').onclick = () => go(1);
+    $('qShow').onclick = () => DB.set(P('quiz/reveal'), !(data.quiz || {}).reveal);
+    $('qAw').onclick = () => { const qi = this.qi(); this.winners().forEach((t) => add(t.id, 5, '미션 성공', `센서 퀴즈 ${qi + 1}번`)); DB.set(P('quiz/aw/' + qi), true); };
+  },
+  qi() { return Math.min(C.QUIZ.length - 1, Math.max(0, num((data.quiz || {}).qi, 0))); },
+  answers() { return list(((data.quizAns || {})[this.qi()]) || {}); },
+  stat() { const q = C.QUIZ[this.qi()], as = this.answers(); return teams().map((t) => { const m = as.filter((a) => a.team === t.id); return { ...t, n: m.length, ok: m.filter((a) => a.o === q.a).length }; }); },
+  winners() { return this.stat().filter((x) => x.n > 0 && x.ok * 2 >= x.n); },
+  update() {
+    const qd = data.quiz || {}, qi = this.qi(), q = C.QUIZ[qi], rev = !!qd.reveal, as = this.answers();
+    $('qNum').textContent = `마을 문제 ${qi + 1} / ${C.QUIZ.length}`; $('qText').textContent = q.q;
+    $('qCnt').textContent = `응답 ${as.length} / ${players().length}명`;
+    $('qOpts').innerHTML = q.o.map((o) => { const n = as.filter((a) => a.o === o).length, p = as.length ? n / as.length * 100 : 0; return `<div class="opt${rev && o === q.a ? ' ok' : ''}">${rev ? `<i style="width:${p}%"></i>` : ''}<span>${esc(o)}</span>${rev ? `<span class="c">${n}명</span>` : ''}</div>`; }).join('');
+    $('qExp').hidden = !rev; $('qExp').textContent = rev ? `정답: ${q.a} — ${q.e}` : '';
+    $('qShow').textContent = rev ? '정답 숨기기' : '정답 공개';
+    $('qPrev').disabled = qi === 0; $('qNext').disabled = qi === C.QUIZ.length - 1;
+    const st = this.stat();
+    $('qBars').innerHTML = rev ? st.map((x) => `<div class="b"><span><span class="dot" style="background:${tColor(data, x.id)}"></span>${esc(x.name)}</span><div class="t"><i style="width:${x.n ? x.ok / x.n * 100 : 0}%"></i></div><span class="n">${x.ok}/${x.n}</span></div>`).join('') : '<p class="muted">정답을 공개하면 모둠별 정답률이 보여요.</p>';
+    const w = this.winners(), done = (qd.aw || {})[qi];
+    $('qAw').hidden = !rev; $('qAw').disabled = !!done || !w.length;
+    $('qAw').textContent = done ? '지급 완료' : (w.length ? `절반 이상 맞힌 모둠 +5백만 (${w.map((x) => x.name).join(', ')})` : '맞힌 모둠이 없어요');
+  },
+};
+
+/* ---------- 5차시 AI 버그 찾기 ---------- */
+V.bug = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">AI 버그 찾기 대회</h2><p>모둠이 틀린 문장을 골라 제출해요. 제출 순서가 기록되고, 정답을 공개하면 1등이 자동으로 정해져요.</p></div><div class="chips" id="bgR"></div></div>
+      <div class="c2"><div class="card"><div class="lbl" id="bgT"></div><ul class="stmts" id="bgS"></ul>
+        <div class="row" style="margin-top:12px"><button type="button" class="pri big" id="bgShow"></button></div></div>
+      <div class="card"><h3>모둠 제출 순서 <span class="muted small" id="bgCnt"></span></h3><ul class="subs" id="bgSubs"></ul>
+        <div class="award" style="margin-top:12px"><b>먼저 다 맞힌 모둠 +1천만</b><button type="button" id="bgAw"></button></div></div></div>`;
+    $('bgR').onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) DB.update(P('bug'), { r: +b.dataset.r, reveal: false }); };
+    $('bgShow').onclick = () => DB.set(P('bug/reveal'), !(data.bug || {}).reveal);
+    $('bgAw').onclick = () => { const w = this.subs().find((s) => s.ok); if (!w) return; add(w.team, 10, '미션 성공', `AI 버그 찾기 ${this.r() + 1}라운드 1등`); DB.set(P('bug/aw/' + this.r()), true); };
+  },
+  r() { return Math.min(C.BUGS.length - 1, Math.max(0, num((data.bug || {}).r, 0))); },
+  subs() {
+    const B = C.BUGS[this.r()], wrong = B.s.map((s, i) => (s[1] ? -1 : i)).filter((i) => i >= 0).sort().join(',');
+    return Object.entries(((data.bugSubs || {})[this.r()]) || {}).filter(([id, s]) => s && team(id)).map(([id, s]) => { const p = (Array.isArray(s.picks) ? s.picks : []).map(Number).filter((i) => i >= 0 && i < 5).sort(); return { team: id, picks: p, nick: s.nick, t: num(s.t, 0), ok: p.join(',') === wrong }; }).sort((a, b) => a.t - b.t);
+  },
+  update() {
+    const bd = data.bug || {}, r = this.r(), B = C.BUGS[r], rev = !!bd.reveal, subs = this.subs();
+    $('bgR').innerHTML = C.BUGS.map((x, i) => `<button type="button" data-r="${i}" aria-pressed="${i === r}">${i + 1}라운드 · ${x.t}</button>`).join('');
+    $('bgT').textContent = `AI의 답변 예시 — "${B.t}을(를) 어떻게 만들까?"`;
+    $('bgS').innerHTML = B.s.map(([t, ok, why], i) => `<li class="${rev ? (ok ? 'ok' : 'bad') : ''}"><span class="n">${rev ? (ok ? '✓' : '✗') : i + 1}</span><span>${esc(t)}${rev ? `<span class="why">${esc(why)}</span>` : ''}</span></li>`).join('');
+    $('bgShow').textContent = rev ? '정답 숨기기' : '정답 공개';
+    $('bgCnt').textContent = `${subs.length} / ${teams().length} 모둠`;
+    $('bgSubs').innerHTML = subs.length ? subs.map((s, i) => `<li><span class="k">${i + 1}</span><span><span class="dot" style="background:${tColor(data, s.team)}"></span> <b>${esc(tName(data, s.team))}</b> <span class="muted small">${s.picks.map((p) => p + 1).join(', ')}번 선택</span></span><span class="res" style="color:${rev ? (s.ok ? 'var(--gain)' : 'var(--red)') : 'var(--mute)'}">${rev ? (s.ok ? '정답' : '오답') : '제출'}</span></li>`).join('') : '<li class="empty">아직 제출한 모둠이 없어요.</li>';
+    const w = subs.find((s) => s.ok), done = (bd.aw || {})[r];
+    $('bgAw').disabled = !rev || !w || !!done;
+    $('bgAw').textContent = done ? '지급 완료' : !rev ? '정답을 공개하면 정해져요' : w ? `${tName(data, w.team)}에게 주기` : '다 맞힌 모둠이 없어요';
+  },
+};
+
+/* ---------- 6차시 피칭 ---------- */
+let pOrder = [], pCur = 0;
+V.pitch = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">1분 피칭 &amp; 투자자 질문</h2><p>순서를 뽑고, 1분 피칭 뒤 주사위로 질문을 골라 30초 답변.</p></div></div>
+    <div class="c2"><div class="card"><div class="lbl">발표 순서</div><ol class="order" id="pOrder"></ol>
+      <div class="row" style="margin-top:12px"><button type="button" id="pShuffle">순서 랜덤 뽑기</button><button type="button" id="pNext">다음 모둠 →</button></div></div>
+      <div class="card timerbox" id="pitchTimer"></div></div>
+    <div class="card"><div class="die disp" id="die" aria-live="polite">?</div><p class="qtext" id="dieQ">주사위를 굴려 투자자 질문을 뽑으세요.</p>
+      <div class="row" style="justify-content:center"><button type="button" class="pri" id="roll">주사위 굴리기</button></div>
+      <div class="award" style="justify-content:center;margin-top:14px"><b id="pCurLbl"></b><button type="button" id="pGood">잘 답했어요 +5백만</button><button type="button" id="pPitch">피칭 완료 +1천만</button></div></div>`;
+    Timer('pitchTimer', [[60, '1분 피칭'], [30, '답변 30초']], (l) => toast(l === '1분 피칭' ? '1분 끝! 주사위로 투자자 질문을 뽑으세요' : '답변 시간 끝!'));
+    $('pOrder').onclick = (e) => { const b = e.target.closest('[data-pi]'); if (b) { pCur = +b.dataset.pi; this.update(); } };
+    $('pShuffle').onclick = () => { for (let i = pOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pOrder[i], pOrder[j]] = [pOrder[j], pOrder[i]]; } pCur = 0; this.update(); };
+    $('pNext').onclick = () => { if (pOrder.length) pCur = (pCur + 1) % pOrder.length; this.update(); $('die').textContent = '?'; $('dieQ').textContent = '주사위를 굴려 투자자 질문을 뽑으세요.'; };
+    $('roll').onclick = () => {
+      const d = $('die'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, fin = Math.floor(Math.random() * 6); let n = 0;
+      $('roll').disabled = true; d.classList.toggle('roll', !reduce);
+      const iv = setInterval(() => { d.textContent = DIE[Math.floor(Math.random() * 6)]; beep(300 + Math.random() * 300, 0.04); if (++n > (reduce ? 1 : 10)) { clearInterval(iv); d.classList.remove('roll'); d.textContent = DIE[fin]; $('dieQ').textContent = `${fin + 1}번 질문: ${C.QUESTIONS[fin]}`; $('roll').disabled = false; } }, 90);
+    };
+    $('pGood').onclick = () => { if (pOrder.length) add(pOrder[pCur], 5, '협동·발표', '투자자 질문에 잘 답함'); };
+    $('pPitch').onclick = () => { if (pOrder.length) add(pOrder[pCur], 10, '미션 성공', '1분 피칭 완료'); };
+  },
+  update() {
+    pOrder = pOrder.filter((id) => team(id)); teams().forEach((t) => { if (!pOrder.includes(t.id)) pOrder.push(t.id); });
+    if (pCur >= pOrder.length) pCur = 0;
+    $('pOrder').innerHTML = pOrder.map((id, i) => `<li><button type="button" data-pi="${i}" aria-current="${i === pCur}"><b style="width:24px">${i + 1}</b><span class="dot" style="background:${tColor(data, id)}"></span>${esc(tName(data, id))}</button></li>`).join('');
+    $('pCurLbl').textContent = pOrder.length ? '지금 발표: ' + tName(data, pOrder[pCur]) : '';
+  },
+};
+
+/* ---------- 6차시 펀딩·시상 ---------- */
+V.fund = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">모의 크라우드 펀딩</h2><p>학생 1명당 ${C.FUND_POINTS}점을 다른 모둠에 나눠 투자해요. 자기 모둠에는 투자할 수 없어요.</p></div>
+      <div class="row"><button type="button" id="fOpen" class="big"></button></div></div>
+      <div class="c2"><div class="card"><h3>모둠별 투자 점수 <span class="muted small" id="fPart"></span></h3><div class="bars" id="fBars"></div></div>
+      <div class="card"><h3>현황판에 반영</h3><div class="field"><label for="fRate">1점당 기업가치<small>백만 원 단위 (1 = 1백만)</small></label><input type="number" id="fRate" min="1" max="50" value="1"></div>
+        <p class="muted small" id="fNote"></p><button type="button" class="pri big" id="fApply" style="width:100%"></button></div></div>
+      <div class="vh" style="margin-top:28px"><div><h2 class="disp">시상</h2><p>펀딩을 반영한 뒤 확인하세요.</p></div></div><div class="prizes" id="prizes"></div>`;
+    $('fRate').value = num((data.fund || {}).rate, 1);
+    $('fRate').oninput = () => { const v = Math.min(50, Math.max(1, Math.round(num($('fRate').value, 1)))); DB.set(P('fund/rate'), v); };
+    $('fOpen').onclick = () => DB.set(P('fund/open'), !(data.fund || {}).open);
+    $('fApply').onclick = () => {
+      const rate = Math.min(50, Math.max(1, Math.round(num($('fRate').value, 1)))), tot = this.totals(), upd = {};
+      logList(data).filter((l) => l.why === '크라우드 펀딩' && l.memo === '펀딩 집계').forEach((l) => { upd['log/' + l.id] = null; });
+      tot.forEach((x) => { if (x.p > 0) upd['log/' + newKey()] = { team: x.id, amt: x.p * rate, why: '크라우드 펀딩', memo: '펀딩 집계', s: 6, t: Date.now() }; });
+      DB.update(R(), upd); toast('펀딩 점수를 현황판(6차시)에 반영했어요');
+    };
+    $('prizes').onclick = (e) => { const b = e.target.closest('[data-dbg]'); if (b) DB.set(P('awards/debug'), (data.awards || {}).debug === b.dataset.dbg ? null : b.dataset.dbg); };
+  },
+  invs() {
+    return list(data.fundInv).map((v) => { const a = {}; let sum = 0; for (const [k, p] of Object.entries(v.alloc || {})) { const n = Math.max(0, Math.round(num(p, 0))); if (k !== v.team && team(k) && n > 0 && sum + n <= C.FUND_POINTS) { a[k] = n; sum += n; } } return { ...v, a, sum }; });
+  },
+  totals() { const iv = this.invs(); return teams().map((t) => ({ ...t, p: iv.reduce((s, v) => s + (v.a[t.id] || 0), 0) })).sort((a, b) => b.p - a.p); },
+  update() {
+    const fd = data.fund || {}, tot = this.totals(), iv = this.invs(), max = Math.max(1, ...tot.map((x) => x.p));
+    if (document.activeElement !== $('fRate')) $('fRate').value = num(fd.rate, 1);
+    $('fOpen').textContent = fd.open ? '투자 마감하기' : '투자 시작'; $('fOpen').className = (fd.open ? 'alarm' : 'pri') + ' big';
+    $('fPart').textContent = `· 참여 ${iv.length} / ${players().length}명 · 총 ${iv.reduce((s, v) => s + v.sum, 0)}점`;
+    $('fBars').innerHTML = tot.map((x) => `<div class="b"><span><span class="dot" style="background:${tColor(data, x.id)}"></span>${esc(x.name)}</span><div class="t"><i style="width:${x.p / max * 100}%;background:var(--sun)"></i></div><span class="n">${x.p}점</span></div>`).join('');
+    const rate = Math.min(50, Math.max(1, Math.round(num(fd.rate, 1)))), applied = logList(data).some((l) => l.why === '크라우드 펀딩' && l.memo === '펀딩 집계');
+    $('fNote').textContent = `1점 = ${fmt(rate)}. ${applied ? '이미 반영했어요. 다시 누르면 이전 펀딩 점수를 지금 점수로 바꿔요.' : '투자를 마감한 뒤 누르세요.'}`;
+    $('fApply').textContent = applied ? '다시 반영 (이전 펀딩 대체)' : '현황판에 반영';
+    // 시상
+    const vals = ranking(data), uni = vals[0] && (!vals[1] || vals[0].v > vals[1].v) ? vals[0] : null;
+    const svd = data.saving || {}, sv = teams().filter((t) => svd[t.id] && num(svd[t.id].total, 0) > 0).map((t) => ({ t, r: (num(svd[t.id].total, 1) - num(svd[t.id].on, 0)) / num(svd[t.id].total, 1) })).sort((a, b) => b.r - a.r);
+    const green = sv[0] && (!sv[1] || sv[0].r > sv[1].r) ? sv[0] : null, dbg = team((data.awards || {}).debug);
+    $('prizes').innerHTML = `<div class="prize"><div class="ic">${ICON.crown}</div><h4>유니콘 기업상</h4><p>최종 기업가치 1위</p><b>${uni ? esc(uni.name) : '공동 1위 확인'}</b><p>${uni ? fmt(uni.v) : ''}</p></div>
+      <div class="prize"><div class="ic">${ICON.leaf}</div><h4>그린 임팩트상</h4><p>최고 절약률을 증명한 모둠</p><b>${green ? esc(green.t.name) : (sv.length ? '공동 1위 확인' : '절약률 기록 없음')}</b><p>${green ? '절약률 ' + Math.round(green.r * 100) + '%' : ''}</p></div>
+      <div class="prize"><div class="ic">${ICON.bug}</div><h4>베스트 디버거상</h4><p>끝까지 버그를 잡은 모둠 (선생님 선택)</p><b>${dbg ? esc(dbg.name) : '아래에서 고르세요'}</b><div class="chips">${chips((data.awards || {}).debug, 'data-dbg')}</div></div>`;
+  },
+};
+
+/* ---------- 설정·초기화 ---------- */
+let draft = [];
+const WIPE_TXT = { log: '기록만 지우기 (모둠·학생 유지)', all: '완전히 처음으로', room: '이 반 삭제' };
+function disarm() { document.querySelectorAll('[data-wipe]').forEach((b) => { b.classList.remove('arm'); b.textContent = WIPE_TXT[b.dataset.wipe]; }); }
+function drawSet() { $('cN').textContent = draft.length; $('names').innerHTML = draft.map((t, i) => `<input type="text" id="nm-${t.id}" data-i="${i}" maxlength="20" value="${esc(t.name)}" aria-label="${i + 1}번째 모둠 이름">`).join(''); }
+$('names').oninput = (e) => { const i = e.target.dataset.i; if (i != null) draft[+i].name = e.target.value; };
+$('cMinus').onclick = () => { if (draft.length > 3) { draft.pop(); drawSet(); } };
+$('cPlus').onclick = () => { if (draft.length < 8) { let n = draft.length + 1; while (draft.some((t) => t.id === 't' + n)) n++; draft.push({ id: 't' + n, name: (draft.length + 1) + '모둠' }); drawSet(); } };
+$('setb').onclick = () => { draft = teams().map((t) => ({ id: t.id, name: t.name })); disarm(); drawSet(); $('dSet').showModal(); };
+$('sCancel').onclick = () => $('dSet').close();
+$('fSet').onsubmit = (e) => { e.preventDefault(); const o = {}; draft.forEach((t, i) => { o[t.id] = { name: t.name.trim() || (i + 1) + '모둠', o: i + 1 }; }); DB.set(P('teams'), o); $('dSet').close(); };
+$('dSet').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-wipe]'); if (!b) return;
+  if (!b.classList.contains('arm')) { disarm(); b.classList.add('arm'); b.textContent = '정말요? 한 번 더 누르면 삭제'; return; }
+  $('dSet').close();
+  const w = b.dataset.wipe;
+  if (w === 'room') { await DB.remove(R()); roomPicker('반을 삭제했어요.'); return; }
+  const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, session: 1 };
+  if (w === 'all') Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, phase: { act: 'join', t: Date.now() } });
+  svTeam = bG = bB = null; pOrder = []; pCur = 0; built = '';
+  await DB.update(R(), upd);
+  toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');
+});
+
+/* ---------- 시작 ---------- */
+if (/^\d{4}$/.test(room)) {
+  const meta = await DB.get(`rooms/${room}/meta`);
+  if (meta && meta.app === 'green') openRoom(room); else roomPicker();
+} else roomPicker();
+})();
+</script>
+</body>
+</html>

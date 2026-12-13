@@ -22,11 +22,11 @@ header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .tools{display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:#ffffff1f;color:#fff;min-height:40px}
 .tools button:hover{background:#ffffff33}
-nav{display:flex;flex-wrap:wrap;gap:4px 3px;max-width:1320px;margin:12px auto 0}
-nav button{flex:none;background:transparent;color:#cfe8da;font-weight:700;padding:0 12px;border-radius:12px 12px 0 0;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:6px}
+nav{display:flex;flex-wrap:nowrap;gap:.2em;max-width:1700px;margin:12px auto 0;overflow:hidden;font-size:15px}
+nav button{flex:none;font-size:1em;background:transparent;color:#cfe8da;font-weight:700;padding:0 .8em;border-radius:12px 12px 0 0;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:.4em}
 nav button:hover{color:#fff;background:#ffffff14}
 nav button[aria-current=true]{background:var(--bg);color:var(--ink)}
-nav .stu{font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffffff26;color:#e3f4d0}
+nav .stu{font-size:.72em;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffffff26;color:#e3f4d0}
 nav button[aria-current=true] .stu{background:var(--track);color:var(--green)}
 nav .live .stu{background:var(--lime);color:var(--deep)}
 main{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 48px}
@@ -280,7 +280,7 @@ const WHYS = ['미션 성공', '심화 미션', '디버깅 성공', '협동·발
 const AMTS = [-10, -5, 5, 10, 20, 30, 50];
 const DIE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 // [탭 id, 이름, 학생 화면]
-const TABS = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·5차시 발명품 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['expo', '6차시 박람회 준비', 'expo'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
+const TABS = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·5차시 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['expo', '6차시 박람회 준비', 'expo'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
 let mediaAll = {}, mediaUnsub = null, teamView = null;
 
 const mode = await DB.init();
@@ -364,11 +364,15 @@ function render() {
   $('undo').disabled = !logList(data).length;
   const act = (data.phase || {}).act;
   $('nav').innerHTML = TABS.map(([id, name, a]) => `<button type="button" data-tab="${id}" aria-current="${id === tab}" class="${a && a === act ? 'live' : ''}">${name}${a && a !== 'join' ? '<span class="stu">학생</span>' : ''}</button>`).join('');
+  fitNav();
   if (built !== tab) { V[tab].build(); built = tab; }
   V[tab].update();
   if ($('dTeam').open && teamView) drawTeam();
   lastPop = null;
 }
+// 탭이 한 줄에 다 들어가도록 글씨 크기를 맞춤 (15px → 최소 10px)
+function fitNav() { const n = $('nav'); if (!n.children.length) return; let fs = 16; n.style.fontSize = fs + 'px'; while (n.scrollWidth > n.clientWidth + 1 && fs > 9) { fs -= 0.5; n.style.fontSize = fs + 'px'; } }
+new ResizeObserver(() => fitNav()).observe($('nav'));
 $('nav').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
 $('sess').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b && +b.dataset.s !== ses()) { DB.set(P('session'), +b.dataset.s); toast(`이제부터 주는 점수는 ${b.dataset.s}차시 기록으로 들어가요`); } };
 $('undo').onclick = () => { const l = logList(data).pop(); if (l) { DB.remove(P('log/' + l.id)); toast('마지막 기록을 지웠어요'); } };

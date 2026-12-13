@@ -217,7 +217,7 @@ dialog::backdrop{background:#0b1f18a6}
 .pgrid2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,24%);gap:20px;padding:18px 24px}
 .pbody{overflow:auto;min-height:0}
 .pbody .big14 p{font-size:clamp(20px,2.4vw,32px);margin:10px 0}
-.pbody .script.big li{font-size:clamp(17px,1.8vw,22px);margin:8px 0}
+.pbody .script.big li{font-size:clamp(20px,2.2vw,30px);margin:14px 0;line-height:1.45}
 .pside{display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}
 .pside .timerbox{padding:14px}.pside .timer{width:min(220px,100%)}.pside .tnum{font-size:clamp(48px,5vw,72px)}
 .pside .imgs2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:start}
@@ -407,10 +407,10 @@ $('tdoc').addEventListener('click', (e) => {
 });
 $('dZoom').onclick = () => $('dZoom').close();
 // 14쪽 회사 소개 발표 화면 + 모둠원 이름별 대본
-function companyHtml(id) {
+function companyHtml(id, noBox) {
   const c = (data.company || {})[id];
   const ms = players().filter((p) => p.team === id).sort((a, b) => num(a.at, 0) - num(b.at, 0));
-  return c ? `<div class="s14 big14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
+  return c ? `${noBox ? '' : `<div class="s14 big14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>`}
     <div class="lbl">발표 대본 (이름이 붙은 친구가 읽어요)</div><ol class="script big">${D.companyScript(c).map((l, i) => `<li>${ms.length ? `<span class="who">${esc(ms[i % ms.length].nick)}</span>` : ''}${esc(l)}</li>`).join('')}</ol>`
     : '<p class="muted">아직 회사를 등록하지 않았어요.</p>';
 }
@@ -423,7 +423,7 @@ function drawPitch() {
   if (!t) { $('dPitch').close(); return; }
   $('pHead').innerHTML = `<span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="ord">${pCur + 1} / ${pOrder.length}번째 발표</span><span class="grow"></span>
     <button type="button" data-pmove="-1">← 이전 모둠</button><button type="button" data-pmove="1">다음 모둠 →</button><button type="button" class="pri" data-pclose>닫기</button>`;
-  $('pBody').innerHTML = companyHtml(id);
+  $('pBody').innerHTML = companyHtml(id, true);
   const m = mediaAll[id] || {}, lo = safeImg(m.logo), po = safeImg(m.poster);
   $('pSide').innerHTML = `<div class="imgs2">${lo ? `<img src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}${po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>'}</div>
     <div class="award" style="margin-top:12px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="투자자 질문에 잘 답함">잘 답했어요 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="미션 성공" data-memo="1분 피칭 완료">피칭 완료 +1천만</button></div>`;

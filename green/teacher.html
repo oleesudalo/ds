@@ -210,8 +210,11 @@ dialog::backdrop{background:#0b1f18a6}
 .cside figcaption{font-size:13px;color:var(--mute);margin-top:4px;font-weight:700}
 .cside .noimg{aspect-ratio:auto;padding:18px 8px;font-size:14px}
 @media(max-width:820px){.cwrap{grid-template-columns:1fr}.cside{grid-template-columns:1fr 2fr}}
-#dZoom{width:auto;max-width:calc(100vw - 32px);background:transparent;padding:0}
-#dZoom img{display:block;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);border-radius:12px}
+#dZoom{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;inset:0;border-radius:0;background:transparent;padding:0;overflow:hidden;cursor:zoom-out}
+#dZoom[open]{display:flex;align-items:center;justify-content:center}
+#dZoom::backdrop{background:#071712e6}
+#dZoom img{display:block;width:calc(100vw - 48px);height:calc(100vh - 72px);object-fit:contain;filter:drop-shadow(0 12px 40px #0008)}
+#dZoom .zhint{position:fixed;left:0;right:0;bottom:14px;text-align:center;color:#ffffffb3;font-size:14px;font-weight:700;pointer-events:none}
 .mat{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
 .mat img,.mat .noimg{width:120px;border-radius:12px;border:1px solid var(--line);background:#fff}
 .mat .noimg{font-size:12px}
@@ -257,7 +260,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <dialog id="dJudge"><div class="judge" id="judge"></div></dialog>
 <dialog id="dTeam"><div class="tdoc" id="tdoc"></div></dialog>
-<dialog id="dZoom"><img id="zoomImg" alt="크게 보기"></dialog>
+<dialog id="dZoom"><img id="zoomImg" alt="크게 보기"><div class="zhint">아무 곳이나 누르면 닫혀요</div></dialog>
 
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button type="button" id="tUndo">취소</button></div>
 

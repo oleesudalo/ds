@@ -18,6 +18,8 @@
 #docBtn[aria-pressed=true]{background:#fff}
 #canvaBtn{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;background:#7D2AE8;color:#fff;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap}
 #canvaBtn:hover{background:#6420C4}
+#outBtn{min-height:40px;padding:0 14px;border-radius:999px;background:transparent;color:#fff;border:1.5px solid #ffffff59;font-size:14px;font-weight:700;white-space:nowrap}
+#outBtn:hover{background:#ffffff1f}
 #canvaBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:20px 18px 80px}
 h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
@@ -147,6 +149,18 @@ async function connect(code) {
     data = v; if (isTyping(app)) { pending = true; return; } render();
   });
 }
+// 반 나가기 (로그아웃): 이 기기에서 내 접속 정보를 지우고 입장 화면으로
+async function leaveRoom() {
+  if (!confirm('반에서 나갈까요?\n다시 들어오려면 반 번호와 닉네임을 다시 입력해야 해요.\n(모둠이 쓴 기획서는 그대로 남아요)')) return;
+  const code = room;
+  if (unsub) unsub(); unsub = null;
+  if (ui.mediaUnsub) { ui.mediaUnsub(); ui.mediaUnsub = null; } ui.mediaKey = '';
+  try { await DB.remove(`rooms/${code}/players/${cid}`); } catch (e) { /* */ }
+  room = ''; data = null; store.set('g_s_room', '');
+  Object.assign(ui, { vals: {}, team: '', changing: false, doc: false, sec: null, lastAct: null, dr: {}, drTeam: '' });
+  history.replaceState(null, '', location.pathname + (/demo=1/.test(location.search) ? '?demo=1' : ''));
+  window.scrollTo(0, 0); joinScreen(); toast('반에서 나왔어요');
+}
 const meP = () => (data.players || {})[cid];
 const myTeam = () => { const p = meP(); return p && teamList(data).some((t) => t.id === p.team) ? p.team : ''; };
 const mates = (t) => list(data.players).filter((p) => p.team === t).sort((a, b) => num(a.at, 0) - num(b.at, 0));
@@ -188,7 +202,8 @@ function draw() {
   if (ui.drTeam !== t) { ui.drTeam = t; ui.dr = {}; }
   if (act !== ui.lastAct) { ui.lastAct = act; ui.doc = false; ui.sec = null; }
   const docAct = DOC_ACT[act], inDoc = ui.doc || !!docAct;
-  $('meBox').innerHTML = `<a id="canvaBtn" href="${CANVA_URL}" target="_blank" rel="noopener noreferrer">🎨 캔바 초대 링크</a><button type="button" id="docBtn" aria-pressed="${inDoc}">${inDoc && !docAct ? '✕ 기획서 닫기' : '📋 우리 기획서'}</button><div class="me"><span class="dot" style="background:${tColor(data, t)}"></span>${esc(tName(data, t))} · ${esc(p.nick)}<button type="button" id="chg">바꾸기</button></div>`;
+  $('meBox').innerHTML = `<a id="canvaBtn" href="${CANVA_URL}" target="_blank" rel="noopener noreferrer">🎨 캔바 초대 링크</a><button type="button" id="docBtn" aria-pressed="${inDoc}">${inDoc && !docAct ? '✕ 기획서 닫기' : '📋 우리 기획서'}</button><div class="me"><span class="dot" style="background:${tColor(data, t)}"></span>${esc(tName(data, t))} · ${esc(p.nick)}<button type="button" id="chg">바꾸기</button></div><button type="button" id="outBtn">🚪 반 나가기</button>`;
+  $('outBtn').onclick = leaveRoom;
   $('chg').onclick = () => { ui.changing = true; ui.team = t; render(); };
   $('docBtn').onclick = () => { if (docAct) ui.sec = ui.sec === 'all' ? null : 'all'; else ui.doc = !ui.doc; window.scrollTo(0, 0); render(); };
   if (inDoc) docView(ui.sec || docAct || 'company', !!docAct);

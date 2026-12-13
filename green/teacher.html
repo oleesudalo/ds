@@ -214,7 +214,12 @@ dialog::backdrop{background:#0b1f18a6}
 #dPitch[open]{display:flex;flex-direction:column}
 .phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--line)}
 .phead h3{margin:0;font-size:28px}.phead .ord{font-weight:700;color:var(--mute)}
-.pgrid2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,24%);gap:20px;padding:18px 24px}
+.pgrid2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr) minmax(240px,20%);gap:22px;padding:18px 24px}
+.pposter{min-height:0;display:flex;align-items:center;justify-content:center}
+.pposter img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.pposter .noimg{width:100%;height:100%;aspect-ratio:auto}
+.phead .plogo{height:56px;max-width:200px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.phead .noimg{height:56px;aspect-ratio:auto;padding:0 18px;font-size:13px}
 .pbody{overflow:auto;min-height:0}
 .pbody .big14 p{font-size:clamp(20px,2.4vw,32px);margin:10px 0}
 .pbody .script.big li{font-size:clamp(20px,2.2vw,30px);margin:14px 0;line-height:1.45}
@@ -224,7 +229,7 @@ dialog::backdrop{background:#0b1f18a6}
 .pside .imgs2 img{display:block;width:100%;max-height:30vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
 .pside .imgs2 .noimg{aspect-ratio:auto;padding:14px 6px;font-size:13px}
 .pside .award{flex-direction:column;align-items:stretch}
-@media(max-width:900px){.pgrid2{grid-template-columns:1fr}}
+@media(max-width:900px){.pgrid2{grid-template-columns:1fr;overflow:auto}.pposter img{max-height:60vh}}
 #dZoom{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;inset:0;border-radius:0;background:transparent;padding:0;overflow:hidden;cursor:zoom-out}
 #dZoom[open]{display:flex;align-items:center;justify-content:center}
 #dZoom::backdrop{background:#071712e6}
@@ -275,7 +280,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <dialog id="dJudge"><div class="judge" id="judge"></div></dialog>
 <dialog id="dTeam"><div class="tdoc" id="tdoc"></div></dialog>
-<dialog id="dPitch" aria-label="모둠 피칭 화면"><div class="phead" id="pHead"></div><div class="pgrid2"><div class="pbody" id="pBody"></div><aside class="pside"><div class="card timerbox" id="pitchTimer2"></div><div id="pSide"></div></aside></div></dialog>
+<dialog id="dPitch" aria-label="모둠 피칭 화면"><div class="phead" id="pHead"></div><div class="pgrid2"><div class="pposter" id="pPoster"></div><div class="pbody" id="pBody"></div><aside class="pside"><div class="card timerbox" id="pitchTimer2"></div><div id="pSide"></div></aside></div></dialog>
 <dialog id="dZoom"><img id="zoomImg" alt="크게 보기"><div class="zhint">아무 곳이나 누르면 닫혀요</div></dialog>
 
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button type="button" id="tUndo">취소</button></div>
@@ -421,12 +426,14 @@ function openPitch() { if (!pOrder.length) return; drawPitch(); pitchTimer(); if
 function drawPitch() {
   const id = pOrder[pCur], t = team(id);
   if (!t) { $('dPitch').close(); return; }
-  $('pHead').innerHTML = `<span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="ord">${pCur + 1} / ${pOrder.length}번째 발표</span><span class="grow"></span>
-    <button type="button" data-pmove="-1">← 이전 모둠</button><button type="button" data-pmove="1">다음 모둠 →</button><button type="button" class="pri" data-pclose>닫기</button>`;
-  $('pBody').innerHTML = companyHtml(id, true);
   const m = mediaAll[id] || {}, lo = safeImg(m.logo), po = safeImg(m.poster);
-  $('pSide').innerHTML = `<div class="imgs2">${lo ? `<img src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}${po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>'}</div>
-    <div class="award" style="margin-top:12px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="투자자 질문에 잘 답함">잘 답했어요 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="미션 성공" data-memo="1분 피칭 완료">피칭 완료 +1천만</button></div>`;
+  $('pHead').innerHTML = `<span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="ord">${pCur + 1} / ${pOrder.length}번째 발표</span>${lo ? `<img class="plogo" src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<span class="grow"></span>
+    <button type="button" data-pmove="-1">← 이전 모둠</button><button type="button" data-pmove="1">다음 모둠 →</button><button type="button" class="pri" data-pclose>닫기</button>`;
+  $('pPoster').innerHTML = po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>';
+  // 6차시에 쓴 피칭 대본이 있으면 그걸, 없으면 1차시 회사 소개 대본을 보여 줌
+  const lines = D.lines((data.scripts || {})[id]);
+  $('pBody').innerHTML = lines.length ? `<div class="lbl">피칭 대본 · 약 ${D.seconds(lines.join(''))}초</div><ol class="script big">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : companyHtml(id, true);
+  $('pSide').innerHTML = `<div class="award"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="투자자 질문에 잘 답함">잘 답했어요 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="미션 성공" data-memo="1분 피칭 완료">피칭 완료 +1천만</button></div>`;
 }
 $('dPitch').addEventListener('click', (e) => {
   onAward(e);
@@ -757,12 +764,10 @@ V.pitch = {
     main.innerHTML = `<div class="vh"><div><h2 class="disp">1분 피칭 &amp; 투자자 질문</h2><p>순서를 뽑고, 1분 피칭 뒤 주사위로 질문을 골라 30초 답변.</p></div></div>
     <div class="c2"><div class="card"><div class="lbl">발표 순서</div><ol class="order" id="pOrder"></ol>
       <div class="row" style="margin-top:12px"><button type="button" id="pShuffle">순서 랜덤 뽑기</button><button type="button" id="pNext">다음 모둠 →</button></div><button type="button" class="pri" id="pOpen" style="width:100%;margin-top:10px">지금 모둠 발표 화면 크게 (타이머 포함)</button><p class="muted small" style="margin:6px 0 0">모둠 이름을 눌러도 발표 화면이 열려요.</p></div>
-      <div class="card timerbox" id="pitchTimer"></div></div>
-    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0" id="pMatT">발표 자료</h3><button type="button" class="sm" id="pMatOpen">로고 · 포스터 · 기획서 크게 보기</button></div><div id="pMat"></div></div>
-    <div class="card"><div class="die disp" id="die" aria-live="polite">?</div><p class="qtext" id="dieQ">주사위를 굴려 투자자 질문을 뽑으세요.</p>
+
+    <div class="card" style="display:grid;align-content:center"><div class="die disp" id="die" aria-live="polite">?</div><p class="qtext" id="dieQ">주사위를 굴려 투자자 질문을 뽑으세요.</p>
       <div class="row" style="justify-content:center"><button type="button" class="pri" id="roll">주사위 굴리기</button></div>
-      <div class="award" style="justify-content:center;margin-top:14px"><b id="pCurLbl"></b><button type="button" id="pGood">잘 답했어요 +5백만</button><button type="button" id="pPitch">피칭 완료 +1천만</button></div></div>`;
-    Timer('pitchTimer', [[60, '1분 피칭'], [30, '답변 30초']], (l) => toast(l === '1분 피칭' ? '1분 끝! 주사위로 투자자 질문을 뽑으세요' : '답변 시간 끝!'));
+      <div class="award" style="justify-content:center;margin-top:14px"><b id="pCurLbl"></b><button type="button" id="pGood">잘 답했어요 +5백만</button><button type="button" id="pPitch">피칭 완료 +1천만</button></div></div></div>`;
     $('pOrder').onclick = (e) => { const b = e.target.closest('[data-pi]'); if (b) { pCur = +b.dataset.pi; this.update(); openPitch(); } };
     $('pOpen').onclick = () => openPitch();
     $('pShuffle').onclick = () => { for (let i = pOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pOrder[i], pOrder[j]] = [pOrder[j], pOrder[i]]; } pCur = 0; this.update(); };
@@ -774,16 +779,12 @@ V.pitch = {
     };
     $('pGood').onclick = () => { if (pOrder.length) add(pOrder[pCur], 5, '협동·발표', '투자자 질문에 잘 답함'); };
     $('pPitch').onclick = () => { if (pOrder.length) add(pOrder[pCur], 10, '미션 성공', '1분 피칭 완료'); };
-    $('pMatOpen').onclick = () => { if (pOrder.length) openTeam(pOrder[pCur], 'full'); };
   },
   update() {
     pOrder = pOrder.filter((id) => team(id)); teams().forEach((t) => { if (!pOrder.includes(t.id)) pOrder.push(t.id); });
     if (pCur >= pOrder.length) pCur = 0;
     $('pOrder').innerHTML = pOrder.map((id, i) => `<li><button type="button" data-pi="${i}" aria-current="${i === pCur}"><b style="width:24px">${i + 1}</b><span class="dot" style="background:${tColor(data, id)}"></span>${esc(tName(data, id))}</button></li>`).join('');
     $('pCurLbl').textContent = pOrder.length ? '지금 발표: ' + tName(data, pOrder[pCur]) : '';
-    const id = pOrder[pCur], lo = id ? safeImg((mediaAll[id] || {}).logo) : '', lines = id ? D.lines((data.scripts || {})[id]) : [];
-    $('pMatT').textContent = id ? `발표 자료 · ${tName(data, id)}` : '발표 자료';
-    $('pMat').innerHTML = id ? `<div class="mat">${lo ? `<img src="${lo}" alt="로고">` : '<div class="noimg">로고 없음</div>'}<div>${lines.length ? `<ol class="script">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><p class="muted small" style="margin:6px 0 0">약 ${D.seconds(lines.join(''))}초</p>` : '<p class="muted">피칭 대본을 아직 저장하지 않았어요.</p>'}</div></div>` : '';
   },
 };
 

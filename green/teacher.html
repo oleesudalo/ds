@@ -19,6 +19,8 @@ header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .sess{display:flex;gap:3px;background:#ffffff14;padding:3px;border-radius:12px;flex-wrap:wrap}
 .sess button{background:transparent;color:#cfe8da;min-width:50px;padding:0 8px;min-height:40px}
 .sess button[aria-pressed=true]{background:var(--sun);color:var(--deep)}
+.bsess{margin:0 0 12px;justify-items:start}.bsess .sesslbl{color:var(--mute);font-size:13px}.bsess .sesslbl small{font-weight:600}.bsess .sess{background:var(--track)}.bsess .sess button{color:var(--ink);min-height:36px}
+body.show .bsess{display:none}
 .tools{display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:#ffffff1f;color:#fff;min-height:40px}
 .tools button:hover{background:#ffffff33}
@@ -267,7 +269,6 @@ dialog::backdrop{background:#0b1f18a6}
   <div class="hrow">
     <div class="brand"><h1 class="disp">우리 마을 그린 스타트업</h1><span id="roomChip"></span></div>
     <div id="ctl" class="row" hidden>
-      <div class="sesswrap"><span class="sesslbl">지금 주는 점수가 기록될 차시</span><div class="sess" id="sess" role="group" aria-label="점수가 기록될 차시"></div></div>
       <div class="tools"><button id="undo" type="button">↶ 되돌리기</button><button id="setb" type="button">설정·초기화</button><button id="leave" type="button">반 바꾸기</button></div>
     </div>
   </div>
@@ -335,7 +336,10 @@ let data = {}, unsub = null, tab = store.get('g_t_tab', 'join'), built = '', las
 if (!TABS.some((t) => t[0] === tab)) tab = 'join';
 const R = () => `rooms/${room}`;
 const P = (p) => `rooms/${room}/${p}`;
-const ses = () => Math.min(6, Math.max(1, num(data.session, 1)));
+// 활동 탭이면 그 탭의 차시로 자동 기록. 현황판·접속 화면에서는 마지막으로 연 활동의 차시(현황판에서 바꿀 수 있음)
+const TAB_S = { detect: 1, company: 1, boar: 4, quiz: 4, plan: 5, bug: 5, expo: 6, pitch: 6, fund: 6 };
+const boardSes = () => Math.min(6, Math.max(1, num(data.session, 1)));
+const ses = () => TAB_S[tab] || boardSes();
 const teams = () => teamList(data);
 const team = (id) => teams().find((t) => t.id === id);
 const players = () => list(data.players);
@@ -395,6 +399,7 @@ $('leave').onclick = () => roomPicker();
 /* ---------- 화면 그리기 ---------- */
 function setTab(t) {
   tab = t; store.set('g_t_tab', t); built = '';
+  if (TAB_S[t] && TAB_S[t] !== boardSes()) DB.set(P('session'), TAB_S[t]);
   Object.values(timers).forEach((x) => x.stop());
   const act = (TABS.find((x) => x[0] === t) || [])[2] || 'board';
   if ((data.phase || {}).act !== act) DB.set(P('phase'), { act, t: Date.now() });
@@ -403,7 +408,6 @@ function setTab(t) {
 function render() {
   $('ctl').hidden = false;
   $('roomChip').innerHTML = `방 <b class="disp" style="font-size:20px">${esc(room)}</b> · ${esc((data.meta || {}).name || '')} · 학생 ${players().length}명 · ${mode === 'demo' ? '체험 모드' : '실시간 연결'}`;
-  $('sess').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<button type="button" data-s="${n}" aria-pressed="${ses() === n}">${n}차시</button>`).join('');
   $('undo').disabled = !logList(data).length;
   const act = (data.phase || {}).act;
   $('nav').innerHTML = TABS.map(([id, name, a]) => `<button type="button" data-tab="${id}" aria-current="${id === tab}" class="${a && a === act ? 'live' : ''}">${name}${a && a !== 'join' ? '<span class="stu">학생</span>' : ''}</button>`).join('');
@@ -418,7 +422,6 @@ function render() {
 function fitNav() { const n = $('nav'); if (!n.children.length) return; let fs = 16; n.style.fontSize = fs + 'px'; while (n.scrollWidth > n.clientWidth + 1 && fs > 9) { fs -= 0.5; n.style.fontSize = fs + 'px'; } }
 new ResizeObserver(() => fitNav()).observe($('nav'));
 $('nav').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
-$('sess').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b && +b.dataset.s !== ses()) { DB.set(P('session'), +b.dataset.s); toast(`이제부터 주는 점수는 ${b.dataset.s}차시 기록으로 들어가요`); } };
 $('undo').onclick = () => { const l = logList(data).pop(); if (l) { DB.remove(P('log/' + l.id)); toast('마지막 기록을 지웠어요'); } };
 // 활동 화면 공통: 상 주기 버튼 [data-aw]
 const onAward = (e) => { const b = e.target.closest('[data-aw]'); if (b) add(b.dataset.aw, +b.dataset.amt, b.dataset.why, b.dataset.memo || ''); };
@@ -508,9 +511,11 @@ V.join = {
 V.board = {
   build() {
     main.innerHTML = `<div class="vh"><div><h2 class="disp">기업가치 현황판</h2><p>모든 모둠은 1억 원으로 출발! 펀딩 점수까지 합친 최종 1위가 유니콘 기업이에요.</p></div><button type="button" id="show" aria-pressed="false">발표 모드</button></div>
+      <div class="sesswrap bsess"><span class="sesslbl">현황판에서 주는 점수가 기록될 차시 <small>(활동 탭에서 준 점수는 그 탭의 차시로 자동 기록)</small></span><div class="sess" id="sess" role="group" aria-label="현황판 점수가 기록될 차시"></div></div>
       <section class="card board" id="board" aria-label="기업가치 순위"></section>
       <p class="muted small" style="margin:8px 4px 0">+5백만 협동·발표 · +1천만 미션 성공 · +2천만 심화 미션 · ⋯ 직접 입력</p>
       <div class="cols"><section class="card"><h3>차시별 획득</h3><div class="scroll"><table id="tbl"></table></div></section><section class="card"><h3>최근 기록</h3><ul class="log" id="log"></ul></section></div>`;
+    $('sess').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b && +b.dataset.s !== boardSes()) { DB.set(P('session'), +b.dataset.s); toast(`현황판에서 주는 점수는 ${b.dataset.s}차시로 기록돼요`); } };
     $('show').onclick = () => { const on = document.body.classList.toggle('show'); $('show').setAttribute('aria-pressed', on); $('show').textContent = on ? '편집 모드' : '발표 모드'; V.board.update(); };
     $('board').onclick = (e) => {
       const row = e.target.closest('.brow'), b = e.target.closest('button'); if (!row || !b) return;
@@ -520,6 +525,7 @@ V.board = {
     $('log').onclick = (e) => { const b = e.target.closest('[data-del]'); if (b) DB.remove(P('log/' + b.dataset.del)); };
   },
   update() {
+    $('sess').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<button type="button" data-s="${n}" aria-pressed="${boardSes() === n}">${n}차시</button>`).join('');
     const logs = logList(data), s = ses();
     const vals = teams().map((t) => ({ ...t, v: C.START + logs.reduce((a, l) => a + (l.team === t.id ? l.amt : 0), 0), d: logs.reduce((a, l) => a + (l.team === t.id && l.s === s ? l.amt : 0), 0) }));
     const max = Math.max(200, ...vals.map((x) => x.v));

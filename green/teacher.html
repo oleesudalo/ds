@@ -324,7 +324,7 @@ const chips = (sel, attr) => teams().map((t) => `<button type="button" ${attr}="
 
 /* ---------- 알림·점수 ---------- */
 let toastT = null, undoKey = null;
-function toast(msg, key) { $('tMsg').textContent = msg; undoKey = key || null; $('tUndo').hidden = !key; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 4000); }
+function toast(msg, key) { const top = [...document.querySelectorAll('dialog[open]')].pop(); (top || document.body).appendChild($('toast')); $('tMsg').textContent = msg; undoKey = key || null; $('tUndo').hidden = !key; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 4000); }
 $('tUndo').onclick = () => { if (undoKey) DB.remove(P('log/' + undoKey)); $('toast').classList.remove('on'); };
 async function add(teamId, amt, why, memo, s) {
   if (!amt || !team(teamId)) return;
@@ -433,7 +433,7 @@ function drawPitch() {
   // 6차시에 쓴 피칭 대본이 있으면 그걸, 없으면 1차시 회사 소개 대본을 보여 줌
   const lines = D.lines((data.scripts || {})[id]);
   $('pBody').innerHTML = lines.length ? `<div class="lbl">피칭 대본 · 약 ${D.seconds(lines.join(''))}초</div><ol class="script big">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : companyHtml(id, true);
-  $('pSide').innerHTML = `<div class="award"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="투자자 질문에 잘 답함">잘 답했어요 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="미션 성공" data-memo="1분 피칭 완료">피칭 완료 +1천만</button></div>`;
+  $('pSide').innerHTML = '';
 }
 $('dPitch').addEventListener('click', (e) => {
   onAward(e);

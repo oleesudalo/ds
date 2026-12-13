@@ -39,6 +39,17 @@ input[type=number]{text-align:right}
 .empty{color:var(--mute);padding:10px 0}
 .demo-banner{background:var(--sun);color:var(--deep);text-align:center;font-weight:800;padding:6px 12px;font-size:14px}
 .db-error{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--red);color:#fff;padding:12px 18px;border-radius:12px;z-index:50;font-weight:700;max-width:calc(100vw - 32px)}
+.conn{position:fixed;z-index:60;font-weight:700}
+.conn-on,.conn-wait,.conn-back{left:10px;bottom:10px;display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;background:#fffffff2;color:#2b4a3c;box-shadow:0 2px 8px #0002;pointer-events:none}
+.conn-on{opacity:.75}
+.conn .cdot{width:8px;height:8px;border-radius:50%;background:#2e9e5b}
+.conn-wait .cdot{background:#e0a400;animation:cblink 1s infinite}
+.conn-back{background:#2e9e5b;color:#fff;opacity:1}.conn-back .cdot{background:#fff}
+@keyframes cblink{50%{opacity:.2}}
+.conn-off,.conn-fail{left:50%;top:12px;transform:translateX(-50%);width:min(760px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:#c62828;color:#fff;font-size:16px;line-height:1.4;box-shadow:0 8px 28px #0005}
+.conn-off span,.conn-fail span{flex:1}
+.conn-off button,.conn-fail button{flex:none;min-height:40px;border-radius:999px;background:#fff;color:#c62828;font-weight:800;padding:0 14px}
+@media (prefers-reduced-motion:reduce){.conn-wait .cdot{animation:none}}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,160px);background:var(--deep);color:#fff;border-radius:14px;padding:10px 10px 10px 18px;display:flex;gap:12px;align-items:center;transition:transform .3s;max-width:calc(100vw - 32px);z-index:40}
 .toast.on{transform:translate(-50%,0)}
 .toast button{background:#ffffff26;color:var(--sun);min-height:38px}

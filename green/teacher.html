@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261213">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -307,7 +307,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js"></script>
+<script src="common.js?v=20261213"></script>
 <script>
 (async function () {
 'use strict';
@@ -328,6 +328,7 @@ const TABS = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect',
 let mediaAll = {}, mediaUnsub = null, teamView = null;
 
 const mode = await DB.init();
+if (DB.watchConn) DB.watchConn('teacher');
 $('demo').hidden = mode !== 'demo';
 if (mode === 'demo' && DB.error) $('demo').textContent = '체험 모드예요 (Firebase에 연결하지 못했어요: ' + DB.error + ')';
 

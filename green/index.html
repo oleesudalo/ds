@@ -6,7 +6,7 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261213">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
@@ -107,7 +107,7 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js"></script>
+<script src="common.js?v=20261213"></script>
 <script>
 (async function () {
 'use strict';
@@ -115,6 +115,7 @@ const { DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientI
 const $ = (id) => document.getElementById(id);
 const app = $('app');
 const mode = await DB.init();
+if (DB.watchConn) DB.watchConn('student');
 $('demo').hidden = mode !== 'demo';
 const cid = clientId();
 let room = new URLSearchParams(location.search).get('room') || store.get('g_s_room', '');

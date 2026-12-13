@@ -51,6 +51,39 @@
       return key;
     },
     async remove(path) { return this.set(path, null); },
+    // 연결 상태 표시: 평소엔 구석에 작은 '연결됨', 끊기면 화면 위에 크게 알림
+    watchConn(role) {
+      const T = role === 'teacher' ? {
+        off: '⚠ 데이터베이스 연결이 끊겼어요. 다시 연결하는 중… 학생 화면도 멈췄을 수 있어요. 오래 계속되면 학교 인터넷이나 Firebase 동시 접속 한도(무료 요금제 100개)를 확인하세요.',
+        fail: '⚠ Firebase를 불러오지 못해 체험 모드로 열렸어요. 학생 화면과 연결되지 않아요. 학교 인터넷 필터를 확인한 뒤 다시 시도하세요.',
+      } : {
+        off: '⚠ 선생님 화면과 연결이 끊겼어요. 다시 연결하는 중이에요… 1분 넘게 이러면 손을 들고 선생님께 말해 주세요.',
+        fail: '⚠ 선생님 화면과 연결할 수 없어요. 학교 인터넷에서 막혔을 수 있어요. 손을 들고 선생님께 말해 주세요.',
+      };
+      const box = document.createElement('div');
+      box.id = 'connBox'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
+      document.body.appendChild(box);
+      const show = (st) => {
+        box.className = 'conn conn-' + st;
+        if (st === 'on') box.innerHTML = '<span class="cdot"></span>연결됨';
+        else if (st === 'wait') box.innerHTML = '<span class="cdot"></span>연결 중…';
+        else if (st === 'back') box.innerHTML = '<span class="cdot"></span>다시 연결됐어요!';
+        else { box.innerHTML = `<span>${T[st]}</span><button type="button">다시 시도</button>`; box.querySelector('button').onclick = () => location.reload(); }
+      };
+      if (this.mode === 'demo') { if (!FORCE_DEMO && this.error) show('fail'); else box.remove(); return; }
+      let on = false, wasOff = false, t = null;
+      show('wait');
+      t = setTimeout(() => { if (!on) { wasOff = true; show('off'); } }, 6000);
+      fb.m.onValue(fb.m.ref(fb.db, '.info/connected'), (s) => {
+        clearTimeout(t);
+        on = !!s.val();
+        if (on) { if (wasOff) { show('back'); t = setTimeout(() => show('on'), 3000); } else show('on'); wasOff = false; }
+        else t = setTimeout(() => { if (!on) { wasOff = true; show('off'); } }, 3000);
+      });
+    },
+    // 점검용
+    goOffline() { if (fb) fb.m.goOffline(fb.db); },
+    goOnline() { if (fb) fb.m.goOnline(fb.db); },
   };
   let fb = null;
   function showDbError(err) {

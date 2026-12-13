@@ -229,6 +229,7 @@ dialog::backdrop{background:#0b1f18a6}
 .pside .imgs2 img{display:block;width:100%;max-height:30vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
 .pside .imgs2 .noimg{aspect-ratio:auto;padding:14px 6px;font-size:13px}
 .pside .award{flex-direction:column;align-items:stretch}
+.ansT .timer{width:min(170px,50vw)}.ansT .tnum{font-size:52px}
 @media(max-width:900px){.pgrid2{grid-template-columns:1fr;overflow:auto}.pposter img{max-height:60vh}}
 #dZoom{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;inset:0;border-radius:0;background:transparent;padding:0;overflow:hidden;cursor:zoom-out}
 #dZoom[open]{display:flex;align-items:center;justify-content:center}
@@ -421,7 +422,7 @@ function companyHtml(id, noBox) {
 }
 // 6차시 피칭 팝업: 왼쪽 회사 소개 발표 화면, 오른쪽 타이머·로고·포스터·점수
 const pitchDone = () => { if (timers.pitchTimer2) timers.pitchTimer2.stop(); };
-function pitchTimer() { Timer('pitchTimer2', [[60, '1분 피칭'], [30, '답변 30초']], (l) => toast(l === '1분 피칭' ? '1분 끝! 투자자 질문 시간이에요' : '답변 시간 끝!')); }
+function pitchTimer() { Timer('pitchTimer2', [[60, '1분 피칭']], () => toast('1분 끝! 창을 닫고 주사위로 투자자 질문을 뽑으세요')); }
 function openPitch() { if (!pOrder.length) return; drawPitch(); pitchTimer(); if (!$('dPitch').open) $('dPitch').showModal(); }
 function drawPitch() {
   const id = pOrder[pCur], t = team(id);
@@ -655,7 +656,7 @@ function Timer(boxId, presets, onEnd) {
   if (timers[boxId]) timers[boxId].stop();
   const box = $(boxId); let total = presets[0][0], left = total * 1000, end = 0, iv = null, label = presets[0][1], last = -1;
   box.innerHTML = `<div class="timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rbg" cx="60" cy="60" r="52"/><circle class="rfg" cx="60" cy="60" r="52" pathLength="100"/></svg><div class="tnum disp"></div><div class="tsub"></div></div>
-    <div class="chips">${presets.map(([s, l], i) => `<button type="button" data-p="${i}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
+    <div class="chips"${presets.length < 2 ? ' hidden' : ''}>${presets.map(([s, l], i) => `<button type="button" data-p="${i}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
     <div class="row"><button type="button" class="pri" data-go>시작</button><button type="button" data-rs>처음부터</button></div>`;
   const tm = box.querySelector('.timer'), fg = box.querySelector('.rfg'), tn = box.querySelector('.tnum'), ts = box.querySelector('.tsub'), go = box.querySelector('[data-go]');
   function draw() { const s = Math.ceil(left / 1000); tn.textContent = s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s; ts.textContent = label; fg.style.strokeDashoffset = 100 * (1 - left / (total * 1000)); tm.classList.toggle('warn', s <= 10 && left > 0 && total > 10); go.textContent = iv ? '멈춤' : (left < total * 1000 && left > 0 ? '계속' : '시작'); }
@@ -767,7 +768,9 @@ V.pitch = {
 
     <div class="card" style="display:grid;align-content:center"><div class="die disp" id="die" aria-live="polite">?</div><p class="qtext" id="dieQ">주사위를 굴려 투자자 질문을 뽑으세요.</p>
       <div class="row" style="justify-content:center"><button type="button" class="pri" id="roll">주사위 굴리기</button></div>
+      <div class="timerbox ansT" id="ansTimer" style="margin-top:16px"></div>
       <div class="award" style="justify-content:center;margin-top:14px"><b id="pCurLbl"></b><button type="button" id="pGood">잘 답했어요 +5백만</button><button type="button" id="pPitch">피칭 완료 +1천만</button></div></div></div>`;
+    Timer('ansTimer', [[30, '답변 30초']], () => toast('답변 시간 끝!'));
     $('pOrder').onclick = (e) => { const b = e.target.closest('[data-pi]'); if (b) { pCur = +b.dataset.pi; this.update(); openPitch(); } };
     $('pOpen').onclick = () => openPitch();
     $('pShuffle').onclick = () => { for (let i = pOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pOrder[i], pOrder[j]] = [pOrder[j], pOrder[i]]; } pCur = 0; this.update(); };

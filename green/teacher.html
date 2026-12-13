@@ -879,9 +879,9 @@ $('dSet').addEventListener('click', async (e) => {
   if (!b.classList.contains('arm')) { disarm(); b.classList.add('arm'); b.textContent = '정말요? 한 번 더 누르면 삭제'; return; }
   $('dSet').close();
   const w = b.dataset.wipe;
-  if (w === 'room') { await DB.remove(R()); await DB.remove(`media/${room}`); roomPicker('반을 삭제했어요.'); return; }
+  if (w === 'room') { const code = room; if (!/^\d{4}$/.test(code)) return; await DB.remove(`media/${code}`); await DB.remove(`rooms/${code}`); roomPicker('반을 삭제했어요.'); return; }
   const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, session: 1 };
-  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, plans: null, scripts: null, brand: null, phase: { act: 'join', t: Date.now() } }); await DB.remove(`media/${room}`); }
+  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, plans: null, scripts: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
   bG = bB = null; pOrder = []; pCur = 0; built = '';
   await DB.update(R(), upd);
   toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');

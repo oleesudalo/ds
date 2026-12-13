@@ -16,6 +16,9 @@
 .me button{min-height:32px;font-size:13px;background:#ffffff26;color:#fff;border-radius:999px}
 #docBtn{min-height:40px;background:var(--sun);color:var(--deep);border-radius:999px;font-size:15px}
 #docBtn[aria-pressed=true]{background:#fff}
+#canvaBtn{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;background:#7D2AE8;color:#fff;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap}
+#canvaBtn:hover{background:#6420C4}
+#canvaBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:20px 18px 80px}
 h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 .lead{color:var(--mute);margin:0 0 16px}
@@ -123,6 +126,8 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && !i
 const hhmm = (t) => new Date(num(t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 
 /* ---------- 입장 ---------- */
+// 6차시 캔바 교육용 팀 초대 링크
+const CANVA_URL = 'https://www.canva.com/brand/join?token=-wT9ZUBdGsMHtZDeqyvR0g&brandingVariant=edu&invitationDestinationType=group';
 function joinScreen(msg) {
   $('meBox').innerHTML = '';
   app.innerHTML = `<h2 class="t disp">반 입장하기</h2><p class="lead">선생님 화면에 보이는 숫자 4개를 넣어요.</p>
@@ -183,7 +188,7 @@ function draw() {
   if (ui.drTeam !== t) { ui.drTeam = t; ui.dr = {}; }
   if (act !== ui.lastAct) { ui.lastAct = act; ui.doc = false; ui.sec = null; }
   const docAct = DOC_ACT[act], inDoc = ui.doc || !!docAct;
-  $('meBox').innerHTML = `<button type="button" id="docBtn" aria-pressed="${inDoc}">${inDoc && !docAct ? '✕ 기획서 닫기' : '📋 우리 기획서'}</button><div class="me"><span class="dot" style="background:${tColor(data, t)}"></span>${esc(tName(data, t))} · ${esc(p.nick)}<button type="button" id="chg">바꾸기</button></div>`;
+  $('meBox').innerHTML = `<a id="canvaBtn" href="${CANVA_URL}" target="_blank" rel="noopener noreferrer">🎨 캔바 초대 링크</a><button type="button" id="docBtn" aria-pressed="${inDoc}">${inDoc && !docAct ? '✕ 기획서 닫기' : '📋 우리 기획서'}</button><div class="me"><span class="dot" style="background:${tColor(data, t)}"></span>${esc(tName(data, t))} · ${esc(p.nick)}<button type="button" id="chg">바꾸기</button></div>`;
   $('chg').onclick = () => { ui.changing = true; ui.team = t; render(); };
   $('docBtn').onclick = () => { if (docAct) ui.sec = ui.sec === 'all' ? null : 'all'; else ui.doc = !ui.doc; window.scrollTo(0, 0); render(); };
   if (inDoc) docView(ui.sec || docAct || 'company', !!docAct);

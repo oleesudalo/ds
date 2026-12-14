@@ -231,10 +231,8 @@ dialog::backdrop{background:#0b1f18a6}
 .pside .imgs2 img{display:block;width:100%;max-height:30vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
 .pside .imgs2 .noimg{aspect-ratio:auto;padding:14px 6px;font-size:13px}
 .pside .award{flex-direction:column;align-items:stretch}
-.miniT{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
-.miniT[hidden]{display:none}.miniT .timer{width:64px}.miniT .timer circle{stroke-width:12}.miniT .tnum{font-size:19px}.miniT .tsub{display:none}
-.miniT .chips{gap:3px}.miniT .chips button{min-height:30px;padding:0 8px;font-size:13px}
-.miniT .row{gap:4px;flex-wrap:nowrap}.miniT .row button{min-height:36px;padding:0 10px;font-size:14px}
+.miniT{font-size:34px;line-height:1;padding:6px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-variant-numeric:tabular-nums}
+.miniT[hidden]{display:none}.miniT.end{color:#fff;background:var(--red);border-color:var(--red)}
 .invq{display:grid;gap:18px;align-content:start}
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .qhead .lbl{margin:0}
@@ -563,20 +561,29 @@ $('aCancel').onclick = () => $('dAdd').close();
 $('fAdd').onsubmit = (e) => { e.preventDefault(); add(cur.team, cur.amt, cur.why, $('aMemo').value.trim()); $('dAdd').close(); };
 
 /* ---------- 1차시 탐정단 ---------- */
+// 탐정단 5분 카운트다운 (증거 접수 시작하면 나타나 5:00부터 1초씩 줄어듦)
+const dCount = {
+  iv: null,
+  draw(left) { const el = $('dTimer'); if (!el) return; const sec = Math.max(0, Math.ceil(left / 1000)); el.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); el.classList.toggle('end', sec === 0); },
+  start() {
+    this.stop(); const el = $('dTimer'); if (!el) return; el.hidden = false;
+    const end = Date.now() + 300000; this.draw(300000);
+    this.iv = setInterval(() => { const left = end - Date.now(); this.draw(left); if (left <= 0) { clearInterval(this.iv); this.iv = null; beep(880, 0.35, 3); toast('증거 수집 5분 끝! "접수 마감하기"를 눌러 주세요'); } }, 250);
+  },
+  stop() { clearInterval(this.iv); this.iv = null; const el = $('dTimer'); if (el) { el.hidden = true; el.textContent = '5:00'; el.classList.remove('end'); } },
+};
 V.detect = {
   build() {
     main.innerHTML = `<div class="vh"><div><h2 class="disp">에너지 낭비 탐정단: 증거 벽</h2><p>학생이 "어디서 · 무엇이 · 언제"를 제출하면 바로 여기에 붙어요. 겹치는 증거는 '중복'을 눌러 빼세요.</p></div>
-      <div class="row" style="align-items:center"><div class="miniT" id="dTimer" hidden></div><button type="button" id="dOpen" class="pri big"></button><button type="button" id="dJudgeBtn" class="sun big">증거 심사 (랜덤)</button></div></div>
+      <div class="row" style="align-items:center"><div class="miniT disp" id="dTimer" hidden aria-live="off">5:00</div><button type="button" id="dOpen" class="pri big"></button><button type="button" id="dJudgeBtn" class="sun big">증거 심사 (랜덤)</button></div></div>
       <div class="c2"><div class="card"><h3>모둠별 증거 수 <span class="muted small" id="dTotal"></span></h3><div class="bars" id="dBars"></div></div>
       <div class="card"><h3>상 주기</h3><div class="award" style="margin-bottom:10px"><b>가장 많이 찾은 모둠 +1천만</b><button type="button" id="dAw1"></button></div><div class="award"><b>★ 기발한 증거 모둠 +5백만</b><button type="button" id="dAw2"></button></div>
       <p class="muted small" style="margin:10px 0 0">증거 카드의 ★를 누르면 기발한 증거로 표시돼요. 부적절한 글은 ✕로 지우세요.</p></div></div>
       <div class="wall" id="dWall" style="margin-top:16px"></div>`;
-    Timer('dTimer', [[300, '5분'], [420, '7분'], [600, '10분']], () => toast('증거 수집 시간 끝! "접수 마감하기"를 눌러 주세요'));
     // 접수 시작하면 타이머가 나타나며 바로 시작, 마감하면 멈추고 사라짐
     $('dOpen').onclick = () => {
-      const opening = !(data.detect || {}).open, tb = $('dTimer');
-      tb.querySelector('[data-rs]').click();
-      if (opening) { tb.hidden = false; tb.querySelector('[data-go]').click(); }
+      const opening = !(data.detect || {}).open;
+      if (opening) dCount.start(); else dCount.stop();
       DB.set(P('detect/open'), opening);
     };
     $('dWall').onclick = (e) => {
@@ -603,7 +610,7 @@ V.detect = {
   update() {
     const d = data.detect || {}, its = this.items(), cs = this.counts(), max = Math.max(1, ...cs.map((x) => x.n));
     $('dOpen').textContent = d.open ? '접수 마감하기' : '증거 접수 시작';
-    $('dTimer').hidden = !d.open;
+    if (!d.open) dCount.stop(); else $('dTimer').hidden = false;
     $('dOpen').className = (d.open ? 'alarm' : 'pri') + ' big';
     $('dTotal').textContent = `· 전체 ${its.filter((i) => !i.dup).length}개 (중복 ${its.filter((i) => i.dup).length}개 제외)`;
     $('dBars').innerHTML = cs.map((x) => `<div class="b"><span><span class="dot" style="background:${tColor(data, x.id)}"></span>${esc(x.name)}</span><div class="t"><i style="width:${x.n / max * 100}%;background:${tColor(data, x.id)}"></i></div><span class="n">${x.n}개</span></div>`).join('');

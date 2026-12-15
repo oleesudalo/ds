@@ -176,7 +176,18 @@
         ['"만약 P0 아날로그 입력 값 < 300 이면" 블록으로 흙이 마를 때만 알릴 수 있어요.', 1, '맞아요! 3차시 스마트 팜의 핵심 조건이에요.'],
         ['센서를 정확하게 재려면 윗부분까지 물에 푹 담가야 해요.', 0, '윗부분(회로)은 젖으면 안 돼요. 갈퀴 부분만 꽂아요.'],
         ['"일시중지 1000ms"는 10초 동안 멈추라는 뜻이에요.', 0, '1000ms는 1초예요.']] },
+      // 8차시 수업에만 나오는 라운드 (AI 팩트체커). 반드시 맨 뒤에 둘 것
+      { t: '환경 뉴스', only8: true, title: 'AI 팩트체커', ask: 'AI가 쓴 환경 뉴스: 지어낸 정보 3개를 검색해서 찾아라!', lead: 'AI가 쓴 환경 뉴스에 지어낸 정보가 3개 섞여 있어요. 인터넷에서 검색해 확인하고, 거짓 문장을 눌러 표시해요.', s: [
+        ['초록구라는 구가 서울에 있어서, 친환경 마을로 유명해요.', 0, '서울에는 25개 구가 있지만 초록구는 없어요. AI가 지어낸 이름!'],
+        ['지구의 날은 매년 4월 22일이에요.', 1, '맞아요! 이날 저녁에는 함께 불을 끄는 소등 행사도 해요.'],
+        ['페트병은 땅에 묻으면 한 달 만에 썩어 없어져요.', 0, '한 달이 아니라 수백 년이 걸린다고 알려져 있어요.'],
+        ['꺼진 전자제품도 플러그를 꽂아 두면 전기를 쓸 수 있어요.', 1, '맞아요! 이렇게 새는 전기를 대기전력이라고 해요.'],
+        ['LED 전구는 백열전구보다 전기를 훨씬 많이 써요.', 0, '반대예요. 같은 밝기라면 LED가 훨씬 적게 써요.']] },
     ],
+    // 8차시 수업: 5차시 AI 윤리 선언문, 6차시 최종 테스트, 7차시 발표 스타일
+    ETHICS: ['AI의 답은 반드시 우리가 직접 확인하겠습니다.', 'AI의 도움을 받았다면 투명하게 밝히겠습니다.', '다른 사람의 저작권을 지키겠습니다.', '개인정보는 AI에게 입력하지 않겠습니다.', '최종 결정과 책임은 AI가 아니라 우리가 지겠습니다.'],
+    TESTS: ['마이크로비트에 코드를 다운로드했어요', '센서가 원할 때만 정확하게 반응해요', '불빛·소리가 켜지고 다시 꺼져요', '프로젝트 이름에 모둠 이름을 쓰고 저장했어요'],
+    STYLES: ['논리형 (숫자와 근거)', '감성형 (이야기)'],
     QUESTIONS: ['배터리가 떨어지면 어떻게 되나요?', '이 제품은 얼마에 팔 건가요?', '비슷한 제품과 뭐가 다른가요?', '고장 나면 누가 고치나요?', '정말 에너지가 절약되나요? 증거는요?', '사생활·개인정보 문제는 없나요?'],
     FUND_POINTS: 5,
     // 4차시 48쪽: 쓸 수 있는 센서(감지·입력)와 출력
@@ -185,6 +196,10 @@
     // 6차시 67쪽 포스터 점검표
     POSTER_CHECK: [['name', '① 제품명'], ['why', '② 개발 동기'], ['tech', '③ 핵심 기술'], ['effect', '④ 기대 효과'], ['ai', '"AI의 도움을 받아 제작" 표기']],
     SCRIPT_PARTS: [['s1', '인사 · 회사 소개', '예) 안녕하세요! 그린 스타트업 ○○입니다.'], ['s2', '문제 소개', '예) 우리 마을에는 ○○ 문제가 있습니다. 누가 어떻게 불편할까요?'], ['s3', '기술 · 시연', '예) 저희 발명품은 ○○ 센서로 ○○을 감지하면 ○○합니다. 직접 시연해 보겠습니다!'], ['s4', '기대 효과', '예) 이 발명품이 있으면 우리 마을은 ○○해집니다. (숫자로 보여 주면 더 좋아요)'], ['s5', '마무리 · 투자 부탁', '예) ○○에 투자해 주세요! 감사합니다.']],
+    // 로고·포스터 프롬프트 고르기
+    LOOK_COLORS: ['초록색', '연두색', '파란색', '하늘색', '노란색', '주황색', '분홍색', '보라색'],
+    LOOK_STYLES: ['모던하고 깔끔한', '귀여운 캐릭터', '손그림 느낌의', '미래적인', '따뜻하고 포근한'],
+    LOOK_BGS: ['깔끔한 흰색 배경', '연한 초록색 배경', '밤하늘 배경', '마을 풍경 배경'],
     MEDIA: { logo: { side: 600, max: 250000, name: '로고' }, poster: { side: 1400, max: 800000, name: '포스터' } },
   };
 
@@ -232,6 +247,20 @@
       const n = clean((p || {}).name) || '발명품';
       return `우리는 ${prob} 문제를 해결하는 ${josa(n, '을를')} 만드는 그린 스타트업이야. 마이크로비트의 어떤 센서를 쓰면 좋을지 2가지만 추천해 줘.`;
     },
+    // (8차시 수업) 5차시 AI 윤리 선언문
+    ethics(name, e) {
+      e = e || {};
+      const n = clean(name) || '우리 회사', nth = ['하나', '둘', '셋', '넷', '다섯', '여섯'];
+      const own = clean(e.own), rules = (Array.isArray(e.rules) ? e.rules : []).concat(own ? [own] : []);
+      return [`저희 ${josa(n, '은는')} AI를 혁신의 도구로 사용하되, 윤리적 책임을 다하겠습니다!`, ...rules.map((x, i) => `${nth[i] || '또'}, ${x}`)];
+    },
+    // (8차시 수업) 6차시 디버깅 질문: 상황 + 문제 + 목표
+    debugAsk(x, p) {
+      x = x || {};
+      const inv = clean((p || {}).name);
+      const what = inv ? `'${inv}'${josa(inv, '을를').slice(inv.length)}` : '발명품을';
+      return `너는 마이크로비트 코딩 선생님이야. 우리는 ${what} 만들고 있어.\n[상황] ${clean(x.situ) || '○○'}\n[문제] ${clean(x.prob) || '○○'}\n[목표] ${clean(x.goal) || '○○'}\n메이크코드(MakeCode) 블록을 어떻게 고치면 될지 중학생도 알 수 있게 차근차근 알려 줘.`;
+    },
     // 6차시 65쪽 1분 피칭 대본 초안 (비어 있는 칸만 채울 때 사용)
     scriptDraft(c, p) {
       c = c || {}; p = p || {};
@@ -245,6 +274,35 @@
         s4: `이 발명품이 있으면 세상은 ${trimEnd(c.future || c.intro) || '○○'} 좋아집니다.`,
         s5: `'${n}'에 투자해 주세요! 감사합니다.`,
       };
+    },
+    // 로고 상징물 추천: 문제·발명품에 나온 낱말로 고름
+    symbol(c, p) {
+      const w = [(c || {}).problem, (p || {}).problem, (p || {}).name, (p || {}).how].map(clean).join(' ');
+      const m = [[/쓰레기|분리수거|재활용|플라스틱/, '새싹이 돋은 재활용 통'], [/할머니|할아버지|어르신|노인|넘어|낙상|지팡이/, '하트와 지팡이'], [/멧돼지|밭|농작물|도둑|침입|범죄/, '새싹을 지키는 방패'], [/어두|가로등|골목|밤길/, '빛나는 가로등과 별'], [/화분|식물|물 주|수분/, '물방울과 새싹'], [/더위|더워|온도|추워/, '해와 바람'], [/시끄|소음/, '조용히 손짓하는 나뭇잎'], [/전기|에너지|전등|불이|절약/, '잎사귀가 달린 전구']];
+      return (m.find(([re]) => re.test(w)) || [0, '초록 잎사귀와 집'])[1];
+    },
+    // 캔바 AI 로고 프롬프트: 회사 + 상징물 + 색 + 스타일 + 배경
+    logoPrompt(c, p, k) {
+      c = c || {}; p = p || {}; k = k || {};
+      const a = (v, d) => (Array.isArray(v) && v.length ? v : [d]);
+      const prob = clean(c.problem) || clean(p.problem);
+      return `${prob ? `'${prob}' 문제를 해결하는 ` : ''}친환경 스타트업 '${clean(c.name) || '우리 회사'}'의 로고. ${clean(k.sym) || D.symbol(c, p)} 모양을 가운데에 넣고, ${a(k.colors, '초록색').join('과 ')} 중심의 ${a(k.style, '모던하고 깔끔한')[0]} 로고 디자인. ${a(k.bg, '깔끔한 흰색 배경')[0]}. 글자 없이 그림만, 단순하고 한눈에 알아보기 쉽게.`;
+    },
+    // 캔바 AI 포스터 프롬프트: 핵심 4요소 + 분위기 + AI 표기
+    posterPrompt(c, p, s, k) {
+      c = c || {}; p = p || {}; k = k || {};
+      const a = (v, d) => (Array.isArray(v) && v.length ? v : [d]);
+      const inv = clean(p.name) || '○○○', prob = clean(p.problem) || clean(c.problem) || '○○';
+      const sens = (p.final && p.final.length ? p.final : p.sensors) || [], fut = trimEnd(c.future || c.intro);
+      return [
+        `중학생 스타트업 '${clean(c.name) || '우리 회사'}'의 발명품 '${inv}'${josa(inv, '을를').slice(inv.length)} 알리는 세로 홍보 포스터를 만들어 줘.`,
+        `1. 제목(가장 크게): ${inv}`,
+        `2. 개발 동기: 우리 마을의 '${prob}' 문제를 해결하려고 만들었어요.`,
+        `3. 핵심 기술: 마이크로비트 ${sens.length ? sens.join(', ') : '○○'} 센서. ${clean(p.how)}`.trim(),
+        `4. 기대 효과: ${fut ? `${fut} 세상이 좋아져요.` : '우리 마을이 ○○해져요.'}`,
+        `맨 아래에 작은 글씨로 "AI의 도움을 받아 제작"이라고 넣어 줘.`,
+        `${a(k.colors, '초록색').join('과 ')} 중심의 ${a(k.style, '모던하고 깔끔한')[0]} 분위기로, 글은 짧게, 그림은 크게 넣어 줘.`,
+      ].join('\n');
     },
     // 말하는 데 걸리는 시간(초): 1초에 약 5글자
     seconds(text) { return Math.round(String(text || '').replace(/[^0-9A-Za-z가-힣]/g, '').length / 5); },
@@ -291,9 +349,12 @@
   function tName(d, id) { const t = teamList(d).find((x) => x.id === id); return t ? t.name : '(없는 모둠)'; }
   function logList(d) {
     return Object.entries((d && d.log) || {}).filter(([, l]) => l && Number.isFinite(Number(l.amt)))
-      .map(([id, l]) => ({ id, team: String(l.team), amt: Math.round(Number(l.amt)), why: String(l.why || ''), memo: String(l.memo || ''), s: Math.min(6, Math.max(1, num(l.s, 1))), t: num(l.t, 0) }))
+      .map(([id, l]) => ({ id, team: String(l.team), amt: Math.round(Number(l.amt)), why: String(l.why || ''), memo: String(l.memo || ''), s: Math.min(8, Math.max(1, num(l.s, 1))), t: num(l.t, 0) }))
       .sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
   }
+  // 반마다 6차시 또는 8차시 수업 (표시가 없는 예전 반은 6차시)
+  function sess(d) { return Number(((d && d.meta) || {}).sessions) === 8 ? 8 : 6; }
+  function bugs(d) { return C.BUGS.filter((b) => !b.only8 || sess(d) === 8); }
   function ranking(d) {
     const logs = logList(d);
     return teamList(d).map((t) => ({ ...t, v: C.START + logs.reduce((a, l) => a + (l.team === t.id ? l.amt : 0), 0) })).sort((a, b) => b.v - a.v);
@@ -326,6 +387,12 @@
   };
   // 우리 앱이 만든 JPEG 그림 글자만 받기 (다른 글자가 끼면 화면에 넣지 않음)
   function safeImg(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ''; }
+  // 디버깅 일지 (선생님 화면 팝업 · 학생 미리보기 공용)
+  function debugHtml(g) {
+    const ts = Array.isArray(g.tests) ? g.tests : [];
+    return `<dl class="kv"><dt>상황</dt><dd>${esc(g.situ || '-')}</dd><dt>문제</dt><dd>${esc(g.prob || '-')}</dd><dt>목표</dt><dd>${esc(g.goal || '-')}</dd><dt>해결 방법</dt><dd><b>${esc(g.fix || '-')}</b></dd>
+      <dt>최종 테스트</dt><dd>${C.TESTS.map((t) => `${ts.includes(t) ? '✅' : '⬜'} ${esc(t)}`).join('<br>')}</dd></dl>`;
+  }
   // 모둠 기획서 한눈에 보기 (선생님 화면 팝업 · 학생 미리보기 공용)
   // d: 방 데이터, id: 모둠, media: {logo, poster}
   function teamDocHtml(d, id, media) {
@@ -334,18 +401,21 @@
     const who = (o) => (o && o.nick ? `<span class="muted small"> · ${esc(o.nick)} · ${new Date(num(o.t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 저장</span>` : '');
     const none = '<p class="muted">아직 저장하지 않았어요.</p>';
     const tags = (a) => (a && a.length ? `<div class="tagrow">${a.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '<span class="muted">-</span>');
-    const sl = D.lines(s);
+    const sl = D.lines(s), is8 = sess(d) === 8, e = ((d.ethics || {})[id]) || null, g = ((d.debugs || {})[id]) || null;
+    const extra = is8 ? `
+      <section class="docsec"><h4>AI 윤리 선언문 ${who(e)}</h4>${e ? D.ethics(tName(d, id), e).map((l, i) => (i ? `<p style="margin:4px 0">${esc(l)}</p>` : `<p class="declare">"${esc(l)}"</p>`)).join('') : none}</section>
+      <section class="docsec"><h4>디버깅 일지 ${who(g)}</h4>${g ? debugHtml(g) : none}</section>` : '';
     return `
       <section class="docsec"><h4>① 회사 소개 ${who(c)}</h4>${c ? `<div class="s14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
         <div class="lbl">회사 소개 대본</div><ol class="script">${D.companyScript(c).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : none}</section>
       <section class="docsec"><h4>② 발명품 기획서 ${who(p)}</h4>${p ? `<p class="declare">"${esc(D.declare(p))}"</p>
         <dl class="kv"><dt>해결할 문제</dt><dd>${esc(p.problem || '-')}</dd><dt>센서</dt><dd>${tags(p.sensors)}</dd><dt>출력</dt><dd>${tags(p.outputs)}</dd><dt>작동 방법</dt><dd>${esc(p.how || '-')}</dd>
-        <dt>제미나이 추천</dt><dd>${esc(p.gemAnswer || '-')}</dd><dt>최종 핵심 센서</dt><dd>${tags(p.final)}</dd><dt>고른 이유</dt><dd>${esc(p.why || '-')}</dd></dl>` : none}</section>
-      <section class="docsec"><h4>③ 1분 피칭 대본 ${who(s)}</h4>${sl.length ? `<ol class="script">${sl.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><p class="muted small">말하는 시간 약 ${D.seconds(sl.join(''))}초 (목표 60초)</p>` : none}</section>
+        <dt>제미나이 추천</dt><dd>${esc(p.gemAnswer || '-')}</dd><dt>최종 핵심 센서</dt><dd>${tags(p.final)}</dd><dt>고른 이유</dt><dd>${esc(p.why || '-')}</dd></dl>` : none}</section>${extra}
+      <section class="docsec"><h4>③ 1분 피칭 대본 ${who(s)}</h4>${sl.length ? `${is8 && s.style && s.style.length ? `<div class="tagrow">${s.style.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}<ol class="script">${sl.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><p class="muted small">말하는 시간 약 ${D.seconds(sl.join(''))}초 (목표 60초)</p>` : none}</section>
       <section class="docsec"><h4>④ 로고 · 포스터</h4><div class="imgs">
         <figure>${media.logo ? `<img src="${media.logo}" alt="로고">` : '<div class="noimg">로고 없음</div>'}<figcaption>로고</figcaption></figure>
         <figure class="wide">${media.poster ? `<img src="${media.poster}" alt="포스터" data-zoom>` : '<div class="noimg">포스터 없음</div>'}<figcaption>포스터 ${C.POSTER_CHECK.filter(([k]) => (b.check || {})[k]).length}/${C.POSTER_CHECK.length} 점검</figcaption></figure></div></section>`;
   }
 
-  window.G = { D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
+  window.G = { sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
 })();

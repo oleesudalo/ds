@@ -6,7 +6,7 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261213">
+<link rel="stylesheet" href="style.css?v=20261215">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
@@ -107,11 +107,11 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261213"></script>
+<script src="common.js?v=20261215"></script>
 <script>
 (async function () {
 'use strict';
-const { DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
+const { sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
 const mode = await DB.init();
@@ -129,7 +129,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && !i
 const hhmm = (t) => new Date(num(t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 
 /* ---------- 입장 ---------- */
-// 6차시 캔바 교육용 팀 초대 링크
+// 캔바 교육용 팀 초대 링크
 const CANVA_URL = 'https://www.canva.com/brand/join?token=-wT9ZUBdGsMHtZDeqyvR0g&brandingVariant=edu&invitationDestinationType=group';
 function joinScreen(msg) {
   $('meBox').innerHTML = '';
@@ -188,8 +188,9 @@ function nameScreen() {
 
 /* ---------- 화면 ---------- */
 // 선생님이 이 활동을 켜면 기획서의 해당 칸이 바로 열려요
-const DOC_ACT = { company: 'company', plan: 'plan', expo: 'script' };
-const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터'], ['all', '전체 보기']];
+const DOC_ACT = { company: 'company', plan: 'plan', ethics: 'ethics', debug: 'debug', expo: 'script' };
+// 셋째 칸이 8이면 8차시 수업 반에만 보여요
+const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['ethics', '🤝 AI 선언문', 8], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터'], ['all', '전체 보기']];
 function render() {
   pending = false;
   if (!data) return;
@@ -214,7 +215,7 @@ function say(m, ok) { ui.msg = m; ui.msgOk = !!ok; }
 function msgHtml() { const m = ui.msg; ui.msg = ''; return m ? `<p class="msg${ui.msgOk ? ' ok' : ''}">${esc(m)}</p>` : ''; }
 
 /* ---------- 기획서 ---------- */
-const saved = (sec) => { const t = myTeam(); return ({ company: (data.company || {})[t], plan: (data.plans || {})[t], script: (data.scripts || {})[t] })[sec] || null; };
+const saved = (sec) => { const t = myTeam(); return ({ company: (data.company || {})[t], plan: (data.plans || {})[t], ethics: (data.ethics || {})[t], debug: (data.debugs || {})[t], script: (data.scripts || {})[t], brand: ((data.brand || {})[t] || {}).look })[sec] || null; };
 // 지금 보이는 값 = 저장 안 한 내 글(dr) > 모둠에 저장된 글
 function cur(sec) { return Object.assign({}, saved(sec) || {}, ui.dr[sec] || {}); }
 function edit(sec, f, v) { if (!ui.dr[sec]) ui.dr[sec] = {}; ui.dr[sec][f] = v; }
@@ -226,14 +227,14 @@ function inp(sec, f, label, o = {}) {
     : `<input type="text" id="${id}" data-keep data-sec="${sec}" data-f="${f}" maxlength="${o.max || 40}" placeholder="${esc(o.ph || '')}" value="${esc(v)}">`;
   return `<div class="field2"><label for="${id}">${label}</label>${tag}${o.help ? `<small>${o.help}</small>` : ''}</div>`;
 }
-function chipsF(sec, f, opts) { const sel = arr(cur(sec)[f]); return `<div class="chips" data-chips="${f}" data-sec="${sec}">${opts.map((o) => `<button type="button" data-v="${esc(o)}" aria-pressed="${sel.includes(o)}">${esc(o)}</button>`).join('')}</div>`; }
+function chipsF(sec, f, opts, one) { const sel = arr(cur(sec)[f]); return `<div class="chips" data-chips="${f}" data-sec="${sec}"${one ? ' data-one' : ''}>${opts.map((o) => `<button type="button" data-v="${esc(o)}" aria-pressed="${sel.includes(o)}">${esc(o)}</button>`).join('')}</div>`; }
 function whoSaved(sec) { const s = saved(sec); return s && s.nick ? `${esc(s.nick)}님이 ${hhmm(s.t)}에 모둠 기획서에 저장했어요.` : '아직 저장하지 않았어요. 모둠 친구 누구나 이어서 쓸 수 있어요.'; }
 function saveBar(sec, label) { return `<div class="savebar">${msgHtml()}<button type="button" class="pri big" style="width:100%" data-save="${sec}">${label}</button><p class="note">${ui.dr[sec] ? '<b style="color:var(--red)">아직 저장하지 않은 내용이 있어요.</b> ' : ''}${whoSaved(sec)}</p></div>`; }
 
 function docView(sec, phaseLed) {
   const t = myTeam();
   const head = phaseLed ? '' : '<p class="lead" style="margin:0 0 10px">우리 모둠이 함께 쓰는 기획서예요. 저장하면 선생님 화면에 보여요.</p>';
-  app.innerHTML = `${head}<div class="dtabs" id="dtabs">${SECS.map(([k, n]) => `<button type="button" data-sec-go="${k}" aria-current="${k === sec}" class="${ui.dr[k] ? 'dirty' : ''}">${n}</button>`).join('')}</div><div id="dbody"></div>`;
+  app.innerHTML = `${head}<div class="dtabs" id="dtabs">${SECS.filter((s) => !s[2] || s[2] === sess(data)).map(([k, n]) => `<button type="button" data-sec-go="${k}" aria-current="${k === sec}" class="${ui.dr[k] ? 'dirty' : ''}">${n}</button>`).join('')}</div><div id="dbody"></div>`;
   $('dtabs').onclick = (e) => { const b = e.target.closest('[data-sec-go]'); if (b) { ui.sec = b.dataset.secGo; render(); } };
   const body = $('dbody');
   if (sec === 'company') {
@@ -257,7 +258,7 @@ function docView(sec, phaseLed) {
       ${inp('plan', 'name', '발명품 이름', { max: 20, ph: '예) 스마트 가로등' })}
       ${inp('plan', 'how', '어떻게 작동하나요?', { area: true, max: 150, cls: 'short', ph: '예) 어두울 때 사람이 지나가면 자동으로 불이 켜져요.' })}
       <div class="lbl">우리 모둠 선언문 (릴레이 선언 때 읽어요)</div><p class="declare">"${esc(D.declare(p))}"</p>
-      <span class="part">5차시 · 제미나이와 협업</span>
+      <span class="part">${sess(data) === 8 ? 6 : 5}차시 · 제미나이와 협업</span>
       <div class="lbl">① 이 질문을 복사해서 제미나이에게 물어봐요</div>
       <div class="prompt"><span id="gemText">${esc(D.gemini(c, p))}</span><div class="tg"><span>역할 알려 주기 = 페르소나</span><span>개수 정해 주기 = 2가지만</span></div>
       <button type="button" class="sm" id="gemCopy" style="margin-top:8px">질문 복사</button></div>
@@ -266,10 +267,31 @@ function docView(sec, phaseLed) {
       ${inp('plan', 'why', '④ 이 센서로 정한 이유', { area: true, max: 150, cls: 'short', ph: 'AI 추천을 그대로 믿지 않고, 실제로 해 보고 정했나요?' })}</div>
       ${saveBar('plan', '발명품 기획서 저장')}`;
     $('gemCopy').onclick = async () => { try { await navigator.clipboard.writeText($('gemText').textContent); toast('질문을 복사했어요. 제미나이에 붙여 넣어요!'); } catch (e) { toast('복사가 막혀 있어요. 글자를 길게 눌러 복사하세요.'); } };
+  } else if (sec === 'ethics') {
+    const e = cur('ethics'), sel = arr(e.rules), prev = (v) => D.ethics(tName(data, t), v).map((l, i) => `<p${i ? ' style="margin:6px 0"' : ' class="declare"'}>${esc(l)}</p>`).join('');
+    body.innerHTML = `<h2 class="t disp">우리 회사 AI 윤리 선언문</h2><p class="lead">AI를 똑똑하고 바르게 쓰기 위한 약속이에요. 모둠이 의논해서 정해요.</p>
+      <div class="card"><div class="lbl">① 우리가 지킬 약속을 골라요 (3개 이상)</div><div class="checks" data-chips="rules" data-sec="ethics">${C.ETHICS.map((r) => `<button type="button" data-v="${esc(r)}" aria-pressed="${sel.includes(r)}">${esc(r)}</button>`).join('')}</div>
+      ${inp('ethics', 'own', '② 우리 회사만의 약속 한 문장', { area: true, max: 80, cls: 'short', ph: '예) AI에게 묻기 전에 우리끼리 먼저 생각하겠습니다.' })}</div>
+      <div class="lbl" style="margin-top:18px">완성된 선언문 (모두 일어나 오른손을 들고 읽어요)</div><div class="s14" id="ePrev">${prev(e)}</div>
+      ${saveBar('ethics', 'AI 윤리 선언문 저장')}`;
+    body.addEventListener('input', () => { $('ePrev').innerHTML = prev(Object.assign({}, cur('ethics'), { own: $('f_ethics_own').value })); });
+  } else if (sec === 'debug') {
+    const g = cur('debug'), sel = arr(g.tests), pl = saved('plan');
+    body.innerHTML = `<h2 class="t disp">디버깅 일지</h2><p class="lead">버그는 개발자에게 매일 일어나는 일! 무엇이 문제였고 어떻게 고쳤는지 기록해요.</p>
+      <div class="card">${inp('debug', 'situ', '상황: 어떤 블록 · 센서를 썼나요?', { max: 80, ph: '예) 가속도 센서의 흔들림 감지 블록을 썼어요' })}
+      ${inp('debug', 'prob', '문제: 무슨 일이 생겼나요?', { max: 80, ph: '예) 한 번 소리가 난 뒤 경보음이 안 꺼져요' })}
+      ${inp('debug', 'goal', '목표: 어떻게 되면 좋겠나요?', { max: 80, ph: '예) 3초 뒤에 소리가 저절로 꺼지게 하고 싶어요', help: '문제가 없었다면 더 좋게 바꾸고 싶은 점을 적어요.' })}
+      <div class="lbl">이 질문을 복사해서 제미나이에게 물어봐요</div>
+      <div class="prompt"><span id="dbgText" style="white-space:pre-line">${esc(D.debugAsk(g, pl))}</span><br><button type="button" class="sm" id="dbgCopy" style="margin-top:8px">질문 복사</button></div>
+      ${inp('debug', 'fix', '해결: 어떻게 고쳤나요?', { area: true, max: 200, cls: 'short', ph: '예) 제미나이의 답을 직접 확인하고, 일시중지 블록 뒤에 소리 멈추기 블록을 넣었어요.' })}</div>
+      <div class="card" style="margin-top:12px"><h3>최종 테스트 점검표</h3><div class="checks" data-chips="tests" data-sec="debug">${C.TESTS.map((r) => `<button type="button" data-v="${esc(r)}" aria-pressed="${sel.includes(r)}">${esc(r)}</button>`).join('')}</div></div>
+      ${saveBar('debug', '디버깅 일지 저장')}`;
+    body.addEventListener('input', () => { $('dbgText').textContent = D.debugAsk({ situ: $('f_debug_situ').value, prob: $('f_debug_prob').value, goal: $('f_debug_goal').value }, pl); });
+    $('dbgCopy').onclick = async () => { try { await navigator.clipboard.writeText($('dbgText').textContent); toast('질문을 복사했어요. 제미나이에 붙여 넣어요!'); } catch (e) { toast('복사가 막혀 있어요. 글자를 길게 눌러 복사하세요.'); } };
   } else if (sec === 'script') {
     const s = cur('script');
     body.innerHTML = `<h2 class="t disp">1분 피칭 대본</h2><p class="lead">핵심만 짧게! 문제 소개 → 기술·시연 → 기대 효과 순서로 투자자를 설득해요.</p>
-      <div class="card"><button type="button" id="fill" class="sun" style="width:100%">기획서 내용으로 빈칸 채우기</button>
+      <div class="card">${sess(data) === 8 ? `<div class="lbl" style="margin-top:0">우리 모둠 발표 스타일 (둘 다 골라도 좋아요)</div>${chipsF('script', 'style', C.STYLES)}<div style="height:14px"></div>` : ''}<button type="button" id="fill" class="sun" style="width:100%">기획서 내용으로 빈칸 채우기</button>
       ${C.SCRIPT_PARTS.map(([k, n, ph], i) => inp('script', k, `${i + 1}. ${n}`, { area: true, max: 200, cls: 'short', ph })).join('')}
       <div class="lbl">말하는 시간 <span id="secs"></span></div><div class="timebar" id="tbar"><i></i></div><p class="muted small" style="margin:6px 0 0">1초에 약 5글자로 계산해요. 60초를 넘으면 줄여 보세요.</p></div>
       ${saveBar('script', '피칭 대본 저장')}`;
@@ -279,6 +301,9 @@ function docView(sec, phaseLed) {
   } else if (sec === 'brand') {
     watchMedia();
     const b = ((data.brand || {})[t]) || {}, m = ui.media || {};
+    const co = saved('company'), pl = saved('plan'), look = cur('brand');
+    const PR = { logo: (k) => D.logoPrompt(co, pl, k), poster: (k) => D.posterPrompt(co, pl, null, k) };
+    const prBox = (k, n) => `<div class="lbl">${n}</div><div class="prompt"><span id="pr_${k}" style="white-space:pre-line">${esc(PR[k](look))}</span><br><button type="button" class="pri" data-pr="${k}" style="margin-top:10px">${C.MEDIA[k].name} 프롬프트 복사</button></div>`;
     const card = (k, tip) => { const img = safeImg(m[k]), info = b[k]; return `<div class="card" style="margin-top:12px"><h3>${C.MEDIA[k].name}</h3><div class="up ${k}">
       ${img ? `<img src="${img}" alt="우리 모둠 ${C.MEDIA[k].name}">` : '<div class="noimg">아직 없음</div>'}
       <div><p class="muted small" style="margin:0 0 8px">${tip}</p>
@@ -286,8 +311,24 @@ function docView(sec, phaseLed) {
       ${info && info.nick ? `<p class="muted small" style="margin:8px 0 0">${esc(info.nick)}님이 ${hhmm(info.t)}에 올렸어요.</p>` : ''}</div></div>
       ${k === 'poster' ? `<div class="lbl">포스터 점검 (핵심 4요소 + AI 표기)</div><div class="checks" id="checks">${C.POSTER_CHECK.map(([ck, n]) => `<button type="button" data-ck="${ck}" aria-pressed="${!!(b.check || {})[ck]}">${n}</button>`).join('')}</div>` : ''}</div>`; };
     body.innerHTML = `<h2 class="t disp">로고 · 포스터 올리기</h2><p class="lead">캔바에서 공유 → 다운로드 → PNG나 JPG로 받은 뒤 올려요. 올리면 바로 선생님 화면에 보여요.</p>
+      <div class="card"><h3>✨ 캔바 AI 프롬프트 만들기</h3><p class="muted small" style="margin:0">고르기만 하면 아래 프롬프트가 자동으로 바뀌어요. 복사해서 캔바 AI에 붙여 넣어요!</p>
+      ${pl && pl.name && co ? '' : '<p class="msg" style="margin:8px 0 0">① 회사 소개와 ② 발명품 기획을 먼저 저장하면 ○○이 우리 모둠 내용으로 채워져요.</p>'}
+      ${inp('brand', 'sym', '상징물 (로고에 넣을 그림)', { max: 30, def: D.symbol(co, pl), help: '우리 문제에 어울리는 그림을 추천해 두었어요. 마음대로 바꿔도 돼요.' })}
+      <div class="lbl">색 (1~2개)</div>${chipsF('brand', 'colors', C.LOOK_COLORS)}
+      <div class="lbl">스타일 (1개)</div>${chipsF('brand', 'style', C.LOOK_STYLES, true)}
+      <div class="lbl">로고 배경 (1개)</div>${chipsF('brand', 'bg', C.LOOK_BGS, true)}
+      ${prBox('logo', '로고 프롬프트')}${prBox('poster', '포스터 프롬프트')}
+      <p class="muted small" style="margin:10px 0 0">결과가 마음에 안 들면 색이나 상징물을 바꿔 다시 해 보세요. AI가 쓴 글자는 틀릴 수 있으니 캔바에서 꼭 고쳐요!</p></div>
       ${msgHtml()}${card('logo', '캔바 AI로 만든 우리 회사 로고')}${card('poster', '로고 + 4요소를 담은 한 장 포스터')}`;
     body.querySelectorAll('[data-up]').forEach((el) => { el.onchange = () => upload(el.dataset.up, el.files[0]); });
+    body.addEventListener('input', () => { const k = Object.assign({}, cur('brand'), { sym: $('f_brand_sym').value }); ['logo', 'poster'].forEach((n) => { $('pr_' + n).textContent = PR[n](k); }); });
+    body.querySelectorAll('[data-pr]').forEach((el) => { el.onclick = async () => {
+      const k = cur('brand'), txt = $('pr_' + el.dataset.pr).textContent;
+      // 고른 내용은 모둠 친구 화면에도 보이게 저장
+      const o = { sym: String($('f_brand_sym').value || '').trim().slice(0, 30), colors: arr(k.colors).filter((v) => C.LOOK_COLORS.includes(v)), style: arr(k.style).filter((v) => C.LOOK_STYLES.includes(v)), bg: arr(k.bg).filter((v) => C.LOOK_BGS.includes(v)) };
+      try { await navigator.clipboard.writeText(txt); toast('프롬프트를 복사했어요. 캔바 AI에 붙여 넣어요!'); } catch (e) { toast('복사가 막혀 있어요. 글자를 길게 눌러 복사하세요.'); }
+      delete ui.dr.brand; DB.set(P(`brand/${t}/look`), o);
+    }; });
     const ck = $('checks'); if (ck) ck.onclick = (e) => { const bt = e.target.closest('[data-ck]'); if (bt) DB.set(P(`brand/${t}/check/${bt.dataset.ck}`), bt.getAttribute('aria-pressed') !== 'true' ? true : null); };
   } else {
     watchMedia();
@@ -300,7 +341,7 @@ app.addEventListener('input', (e) => { const el = e.target; if (el.dataset && el
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-chips] [data-v]'); if (!b) return;
   const box = b.closest('[data-chips]'), sec = box.dataset.sec, f = box.dataset.chips, v = b.dataset.v;
-  const a = arr(cur(sec)[f]); edit(sec, f, a.includes(v) ? a.filter((x) => x !== v) : [...a, v]); render();
+  const a = arr(cur(sec)[f]); edit(sec, f, a.includes(v) ? a.filter((x) => x !== v) : box.dataset.one != null ? [v] : [...a, v]); render();
 });
 async function saveSec(sec) {
   const t = myTeam(), v = cur(sec), now = Date.now(), nick = meP().nick;
@@ -314,8 +355,17 @@ async function saveSec(sec) {
     const o = { problem: tx('problem', 40), sensors: arr(v.sensors).filter((x) => C.SENSORS.includes(x)), outputs: arr(v.outputs).filter((x) => C.OUTPUTS.includes(x)), name: tx('name', 20), how: tx('how', 150), gemAnswer: tx('gemAnswer', 300), final: arr(v.final).filter((x) => C.SENSORS.includes(x)), why: tx('why', 150), nick, t: now };
     if (!o.name && !o.sensors.length) { say('발명품 이름이나 센서를 먼저 정해 주세요'); return render(); }
     await DB.set(P('plans/' + t), o);
+  } else if (sec === 'ethics') {
+    const o = { rules: C.ETHICS.filter((r) => arr(v.rules).includes(r)), own: tx('own', 80), nick, t: now };
+    if (!o.rules.length && !o.own) { say('지킬 약속을 골라 주세요'); return render(); }
+    await DB.set(P('ethics/' + t), o);
+  } else if (sec === 'debug') {
+    const o = { situ: tx('situ', 80), prob: tx('prob', 80), goal: tx('goal', 80), fix: tx('fix', 200), tests: C.TESTS.filter((r) => arr(v.tests).includes(r)), nick, t: now };
+    if (!o.situ && !o.prob && !o.fix && !o.tests.length) { say('상황이나 문제를 먼저 적어 주세요'); return render(); }
+    await DB.set(P('debugs/' + t), o);
   } else {
     const o = { nick, t: now }; C.SCRIPT_PARTS.forEach(([k]) => { o[k] = tx(k, 200); });
+    if (sess(data) === 8) o.style = C.STYLES.filter((r) => arr(v.style).includes(r));
     if (!D.lines(o).length) { say('대본을 한 칸 이상 써 주세요'); return render(); }
     await DB.set(P('scripts/' + t), o);
   }
@@ -392,12 +442,47 @@ const VIEWS = {
       ${rev ? `<div class="explain">${esc(q.e)}</div>` : ''}`;
     $('qo').onclick = (e) => { const b = e.target.closest('[data-o]'); if (b && !rev) DB.set(P(`quizAns/${qi}/${cid}`), { o: b.dataset.o, team: myTeam(), t: Date.now() }); };
   },
+  // (8차시 수업) 8차시 포스터 갤러리 워크: 모둠마다 응원 한마디
+  gallery() {
+    const t = myTeam(), others = teamList(data).filter((x) => x.id !== t), all = data.gallery || {};
+    if (!others.length) { VIEWS.board(); return; }
+    if (!others.some((x) => x.id === ui.gal)) ui.gal = others[0].id;
+    const id = ui.gal, key = room + '/' + id;
+    if (ui.galKey !== key) {
+      ui.galKey = key; ui.galImg = null;
+      const got = (v) => { if (ui.galKey !== key) return; ui.galImg = safeImg(v); if (isTyping(app)) pending = true; else if (data && (data.phase || {}).act === 'gallery' && !ui.doc) render(); };
+      DB.get(`media/${key}/poster`).then(got, () => got(''));
+    }
+    const p = (data.plans || {})[id], my = (all[id] || {})[cid], mine = list(all[t]).sort((a, b) => num(b.t, 0) - num(a.t, 0));
+    const done = others.filter((x) => (all[x.id] || {})[cid]).length;
+    app.innerHTML = `<h2 class="t disp">포스터 갤러리 워크</h2><p class="lead">모둠을 골라 포스터를 보고 응원이나 궁금한 점을 한마디씩 남겨요. (${done} / ${others.length} 모둠 완료)</p>
+      <div class="zones" id="gsel">${others.map((x) => `<button type="button" data-g="${x.id}" aria-pressed="${x.id === id}"><span class="dot" style="background:${tColor(data, x.id)}"></span> ${esc(x.name)}${(all[x.id] || {})[cid] ? ' ✓' : ''}</button>`).join('')}</div>
+      <div class="card" style="margin-top:12px"><h3>${esc(tName(data, id))}</h3>${p && p.name ? `<p class="declare" style="margin:0 0 10px">"${esc(D.declare(p))}"</p>` : ''}
+      ${ui.galImg ? `<img src="${ui.galImg}" alt="${esc(tName(data, id))} 포스터" style="display:block;width:100%;border-radius:12px;border:1px solid var(--line)">` : `<div class="noimg" style="aspect-ratio:auto;padding:40px 10px">${ui.galImg === null ? '포스터를 불러오는 중…' : '아직 포스터가 없어요. 책상 위 발명품을 구경해요!'}</div>`}
+      <div class="field2"><label for="gTxt">응원 한마디</label><textarea id="gTxt" data-keep maxlength="80" class="short" placeholder="좋은 점과 이유를 함께! 예) 넘어지면 바로 알려 줘서 우리 할머니께도 드리고 싶어요.">${esc(my ? my.txt : '')}</textarea></div>
+      ${msgHtml()}<button type="button" id="gSend" class="pri big" style="width:100%;margin-top:10px">${my ? '고쳐서 다시 보내기' : '응원 보내기'}</button></div>
+      <div class="card" style="margin-top:12px"><h3>우리 모둠이 받은 응원 ${mine.length}개</h3><ul class="evs">${mine.map((g) => `<li><small>${esc(tName(data, g.from))} · ${esc(g.nick || '')}</small><div>${esc(g.txt)}</div></li>`).join('') || '<li class="muted">아직 없어요. 곧 도착할 거예요!</li>'}</ul></div>`;
+    // 다른 모둠으로 넘어갈 때 쓰던 글이 따라가지 않게 비우기
+    const clearTxt = () => { $('gTxt').removeAttribute('data-keep'); delete ui.vals.gTxt; };
+    $('gsel').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b && b.dataset.g !== id) { ui.gal = b.dataset.g; clearTxt(); render(); } };
+    $('gSend').onclick = async () => {
+      const txt = $('gTxt').value.trim().slice(0, 80);
+      if (txt.length < 5) { say('좋은 점을 조금 더 자세히 써 주세요 (5글자 이상)'); return render(); }
+      const next = others.find((x) => x.id !== id && !((data.gallery || {})[x.id] || {})[cid]);
+      $('gSend').disabled = true; clearTxt();
+      if (next) ui.gal = next.id;
+
+      toast(next ? `응원을 보냈어요! 다음은 ${tName(data, next.id)}` : '모든 모둠에 응원을 남겼어요!');
+      await DB.set(P(`gallery/${id}/${cid}`), { txt, nick: meP().nick, from: t, t: Date.now() });
+      window.scrollTo(0, 0);
+    };
+  },
   bug() {
-    const bd = data.bug || {}, r = Math.min(C.BUGS.length - 1, Math.max(0, num(bd.r, 0))), B = C.BUGS[r], rev = !!bd.reveal, t = myTeam();
+    const bs = bugs(data), bd = data.bug || {}, r = Math.min(bs.length - 1, Math.max(0, num(bd.r, 0))), B = bs[r], rev = !!bd.reveal, t = myTeam();
     const subsAll = Object.entries(((data.bugSubs || {})[r]) || {}).filter(([, s]) => s).sort((a, b) => num(a[1].t, 0) - num(b[1].t, 0));
     const sub = ((data.bugSubs || {})[r] || {})[t], order = subsAll.findIndex(([k]) => k === t) + 1;
     const picks = sub ? (Array.isArray(sub.picks) ? sub.picks.map(Number) : []) : (ui.picks[r] || []);
-    app.innerHTML = `<h2 class="t disp">AI 버그 찾기 대회</h2><p class="lead">AI가 "${esc(B.t)}" 만드는 법을 알려 줬는데 틀린 말이 3개 섞여 있어요. 틀린 문장을 눌러 표시해요.</p>
+    app.innerHTML = `<h2 class="t disp">${esc(B.title || 'AI 버그 찾기 대회')}</h2><p class="lead">${B.lead ? esc(B.lead) : `AI가 "${esc(B.t)}" 만드는 법을 알려 줬는데 틀린 말이 3개 섞여 있어요. 틀린 문장을 눌러 표시해요.`}</p>
       <div id="bs">${B.s.map(([s, ok, why], i) => `<button type="button" class="stm${rev ? (ok ? ' ok' : ' bad') : ''}" data-i="${i}" aria-pressed="${picks.includes(i)}" ${sub || rev ? 'disabled' : ''}><span class="n">${rev ? (ok ? '✓' : '✗') : i + 1}</span><span>${esc(s)}${rev ? `<span class="why">${esc(why)}</span>` : ''}</span></button>`).join('')}</div>
       ${msgHtml()}
       ${sub ? `<div class="card center"><b>우리 모둠 제출 완료! (${order}번째)</b><div class="muted small">${esc(sub.nick || '')}님이 ${picks.map((p) => p + 1).join(', ')}번을 제출했어요.</div></div>`

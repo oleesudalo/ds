@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261213">
+<link rel="stylesheet" href="style.css?v=20261215">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -31,6 +31,7 @@ nav button[aria-current=true]{background:var(--bg);color:var(--ink)}
 nav .stu{font-size:.72em;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffffff26;color:#e3f4d0}
 nav button[aria-current=true] .stu{background:var(--track);color:var(--green)}
 nav .live .stu{background:var(--lime);color:var(--deep)}
+body.s8 nav{overflow-x:auto;scrollbar-width:none}body.s8 nav button{padding:0 .6em;gap:.3em}body.s8 nav .stu{font-size:0;width:.5rem;height:.5rem;padding:0;border-radius:50%;background:#7fb89b}body.s8 nav button[aria-current=true] .stu{background:var(--green)}body.s8 nav .live .stu{background:var(--lime)}
 main{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 48px}
 .vh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 14px}
 .vh h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1}
@@ -258,6 +259,17 @@ dialog::backdrop{background:#0b1f18a6}
 #dZoom::backdrop{background:#071712e6}
 #dZoom img{display:block;width:calc(100vw - 48px);height:calc(100vh - 72px);object-fit:contain;filter:drop-shadow(0 12px 40px #0008)}
 #dZoom .zhint{position:fixed;left:0;right:0;bottom:14px;text-align:center;color:#ffffffb3;font-size:14px;font-weight:700;pointer-events:none}
+.gwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.gc{background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:16px;padding:14px}
+.gc .hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-bottom:8px}.gc .hd .pill{margin-left:auto}
+.gc>img{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.gc>.noimg{aspect-ratio:auto;padding:30px 8px;font-size:14px}
+.gc ul{list-style:none;margin:10px 0 0;padding:0;max-height:260px;overflow:auto}
+.gc li{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:6px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.gc li small{display:flex;gap:5px;align-items:center;color:var(--mute);font-weight:700}
+.gc li button{min-height:34px;width:36px;padding:0;background:transparent;color:var(--mute)}.gc li button:hover{color:var(--red);background:var(--track)}
+.bigsay p{font-size:clamp(18px,2.1vw,26px);margin:10px 0;line-height:1.45}.bigsay p:first-child{font-size:clamp(24px,3vw,38px);font-weight:800;line-height:1.35}
+.bigdoc .kv{font-size:clamp(17px,1.9vw,23px);line-height:1.5}
 .mat{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
 .mat img,.mat .noimg{width:120px;border-radius:12px;border:1px solid var(--line);background:#fff}
 .mat .noimg{font-size:12px}
@@ -293,6 +305,7 @@ dialog::backdrop{background:#0b1f18a6}
   <div class="cnt"><button type="button" id="cMinus" aria-label="모둠 줄이기">−</button><b id="cN" class="disp" style="font-size:26px">6</b><button type="button" id="cPlus" aria-label="모둠 늘리기">+</button></div>
   <div class="lbl">이름</div><div class="names" id="names"></div>
   <div class="acts"><button type="button" id="sCancel">취소</button><button type="submit" class="pri">저장</button></div>
+  <div class="lbl">수업 차시</div><div class="chips" id="setN"><button type="button" data-n="6">6차시 수업</button><button type="button" data-n="8">8차시 수업</button></div><p style="margin:6px 0 0">누르면 바로 바뀌어요. 쓴 내용과 점수는 그대로 남아요.</p>
   <div class="wipe">
     <div class="lbl">초기화 (테스트 후 수업 전에)</div>
     <p>되돌릴 수 없어요. 학생 화면에서도 함께 지워져요.</p>
@@ -309,11 +322,11 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261213"></script>
+<script src="common.js?v=20261215"></script>
 <script>
 (async function () {
 'use strict';
-const { DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
+const { sess, bugs, debugHtml, DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
 const hhmm = (t) => new Date(num(t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -326,7 +339,9 @@ const WHYS = ['미션 성공', '심화 미션', '디버깅 성공', '협동·발
 const AMTS = [-10, -5, 5, 10, 20, 30, 50];
 const DIE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 // [탭 id, 이름, 학생 화면]
-const TABS = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·5차시 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['expo', '6차시 박람회 준비', 'expo'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
+const TABS6 = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·5차시 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['expo', '6차시 박람회 준비', 'expo'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
+// 8차시 수업 반에서 보이는 탭
+const TABS8 = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·6차시 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['ethics', '5차시 AI 윤리', 'ethics'], ['debug', '6차시 디버깅', 'debug'], ['expo', '7차시 브랜딩', 'expo'], ['gallery', '8차시 갤러리', 'gallery'], ['pitch', '8차시 피칭', ''], ['fund', '8차시 펀딩·시상', 'fund']];
 let mediaAll = {}, mediaUnsub = null, teamView = null;
 
 const mode = await DB.init();
@@ -336,13 +351,19 @@ if (mode === 'demo' && DB.error) $('demo').textContent = '체험 모드예요 (F
 
 let room = new URLSearchParams(location.search).get('room') || store.get('g_t_room', '');
 let data = {}, unsub = null, tab = store.get('g_t_tab', 'join'), built = '', lastPop = null;
-if (!TABS.some((t) => t[0] === tab)) tab = 'join';
+const is8 = () => sess(data) === 8;
+const TABS = () => (is8() ? TABS8 : TABS6);
+const SES = () => Array.from({ length: sess(data) }, (_, i) => i + 1);
+if (!TABS8.some((t) => t[0] === tab)) tab = 'join';
 const R = () => `rooms/${room}`;
 const P = (p) => `rooms/${room}/${p}`;
 // 활동 탭이면 그 탭의 차시로 자동 기록. 현황판·접속 화면에서는 마지막으로 연 활동의 차시(현황판에서 바꿀 수 있음)
 const TAB_S = { detect: 1, company: 1, boar: 4, quiz: 4, plan: 5, bug: 5, expo: 6, pitch: 6, fund: 6 };
-const boardSes = () => Math.min(6, Math.max(1, num(data.session, 1)));
-const ses = () => TAB_S[tab] || boardSes();
+const TAB_S8 = { detect: 1, company: 1, boar: 4, quiz: 4, bug: 5, ethics: 5, debug: 6, expo: 7, gallery: 8, pitch: 8, fund: 8 };
+const boardSes = () => Math.min(sess(data), Math.max(1, num(data.session, 1)));
+// 8차시 수업의 기획서는 4차시와 6차시에 두 번 써요: 5차시 활동을 지났으면 6차시로 기록
+const tabS = (t) => (is8() ? (t === 'plan' ? (boardSes() >= 5 ? 6 : 4) : TAB_S8[t]) : TAB_S[t]);
+const ses = () => tabS(tab) || boardSes();
 const teams = () => teamList(data);
 const team = (id) => teams().find((t) => t.id === id);
 const players = () => list(data.players);
@@ -365,21 +386,25 @@ async function roomPicker(msg) {
   if (mediaUnsub) { mediaUnsub(); mediaUnsub = null; }
   mediaAll = {};
   room = ''; store.set('g_t_room', ''); history.replaceState(null, '', location.pathname + (mode === 'demo' && /demo=1/.test(location.search) ? '?demo=1' : ''));
+  document.body.classList.remove('s8');
   $('ctl').hidden = true; $('nav').innerHTML = ''; $('roomChip').textContent = '선생님 화면';
   const all = (await DB.get('rooms')) || {};
   const mine = Object.entries(all).filter(([, r]) => r && r.meta && r.meta.app === 'green').sort((a, b) => (b[1].meta.created || 0) - (a[1].meta.created || 0));
-  main.innerHTML = `<div class="vh"><div><h2 class="disp">반 고르기</h2><p>반마다 방을 하나 만들고, 1~6차시 내내 같은 방을 열어요. 기업가치가 이어져요.</p></div></div>
+  let newN = store.get('g_t_sess', 8) === 6 ? 6 : 8;
+  main.innerHTML = `<div class="vh"><div><h2 class="disp">반 고르기</h2><p>반마다 방을 하나 만들고, 마지막 차시까지 같은 방을 열어요. 기업가치가 이어져요.</p></div></div>
     ${msg ? `<p style="color:var(--red);font-weight:700">${esc(msg)}</p>` : ''}
     <div class="card" style="max-width:560px"><b>새 반 만들기</b>
-      <div class="row" style="margin-top:10px"><input type="text" id="rn" class="grow" placeholder="예) 2학년 3반" maxlength="20" style="flex:1 1 200px;width:auto"><button type="button" id="rc" class="pri">만들기</button></div></div>
+      <div class="row" style="margin-top:10px"><input type="text" id="rn" class="grow" placeholder="예) 2학년 3반" maxlength="20" style="flex:1 1 200px;width:auto"><button type="button" id="rc" class="pri">만들기</button></div>
+      <div class="lbl">몇 차시 수업인가요?</div><div class="chips" id="rs">${[6, 8].map((n) => `<button type="button" data-n="${n}" aria-pressed="${n === newN}">${n}차시 수업</button>`).join('')}</div></div>
     <h3 style="margin:24px 0 10px">만든 반 (${mine.length})</h3>
-    <div class="rooms">${mine.map(([code, r]) => `<button type="button" data-room="${esc(code)}"><div class="rc disp">${esc(code)}</div><b>${esc(r.meta.name || '')}</b><div class="muted small">학생 ${Object.keys(r.players || {}).length}명</div></button>`).join('') || '<p class="muted">아직 없어요.</p>'}</div>`;
+    <div class="rooms">${mine.map(([code, r]) => `<button type="button" data-room="${esc(code)}"><div class="rc disp">${esc(code)}</div><b>${esc(r.meta.name || '')}</b><div class="muted small">${sess(r)}차시 수업 · 학생 ${Object.keys(r.players || {}).length}명</div></button>`).join('') || '<p class="muted">아직 없어요.</p>'}</div>`;
+  $('rs').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b) return; newN = +b.dataset.n; $('rs').querySelectorAll('[data-n]').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
   $('rc').onclick = async () => {
     const name = $('rn').value.trim() || '우리 반';
     let code;
     for (let i = 0; i < 50; i++) { code = String(1000 + Math.floor(Math.random() * 9000)); if (!all[code]) break; }
-    await DB.set(`rooms/${code}`, { meta: { name, app: 'green', created: Date.now() }, teams: defaultTeams(6), session: 1, phase: { act: 'join', t: Date.now() } });
-    tab = 'join'; store.set('g_t_tab', 'join');
+    await DB.set(`rooms/${code}`, { meta: { name, app: 'green', created: Date.now(), sessions: newN }, teams: defaultTeams(6), session: 1, phase: { act: 'join', t: Date.now() } });
+    tab = 'join'; store.set('g_t_tab', 'join'); store.set('g_t_sess', newN);
     openRoom(code);
   };
   $('rn').onkeydown = (e) => { if (e.key === 'Enter') $('rc').click(); };
@@ -391,7 +416,9 @@ function openRoom(code) {
   if (unsub) unsub();
   unsub = DB.on(R(), (v) => {
     if (!v || !v.meta) { roomPicker('그 반이 없어요. 새로 만들어 주세요.'); return; }
-    data = v; render();
+    data = v;
+    if (!TABS().some((x) => x[0] === tab)) { tab = 'join'; store.set('g_t_tab', tab); }
+    render();
   });
   if (mediaUnsub) mediaUnsub();
   mediaAll = {};
@@ -402,18 +429,19 @@ $('leave').onclick = () => roomPicker();
 /* ---------- 화면 그리기 ---------- */
 function setTab(t) {
   tab = t; store.set('g_t_tab', t); built = '';
-  if (TAB_S[t] && TAB_S[t] !== boardSes()) DB.set(P('session'), TAB_S[t]);
+  const ts = tabS(t); if (ts && ts !== boardSes()) DB.set(P('session'), ts);
   Object.values(timers).forEach((x) => x.stop());
-  const act = (TABS.find((x) => x[0] === t) || [])[2] || 'board';
+  const act = (TABS().find((x) => x[0] === t) || [])[2] || 'board';
   if ((data.phase || {}).act !== act) DB.set(P('phase'), { act, t: Date.now() });
   render();
 }
 function render() {
   $('ctl').hidden = false;
-  $('roomChip').innerHTML = `방 <b class="disp" style="font-size:20px">${esc(room)}</b> · ${esc((data.meta || {}).name || '')} · 학생 ${players().length}명 · ${mode === 'demo' ? '체험 모드' : '실시간 연결'}`;
+  $('roomChip').innerHTML = `방 <b class="disp" style="font-size:20px">${esc(room)}</b> · ${esc((data.meta || {}).name || '')} · ${sess(data)}차시 수업 · 학생 ${players().length}명 · ${mode === 'demo' ? '체험 모드' : '실시간 연결'}`;
   $('undo').disabled = !logList(data).length;
   const act = (data.phase || {}).act;
-  $('nav').innerHTML = TABS.map(([id, name, a]) => `<button type="button" data-tab="${id}" aria-current="${id === tab}" class="${a && a === act ? 'live' : ''}">${name}${a && a !== 'join' ? '<span class="stu">학생</span>' : ''}</button>`).join('');
+  document.body.classList.toggle('s8', is8());
+  $('nav').innerHTML = TABS().map(([id, name, a]) => `<button type="button" data-tab="${id}" aria-current="${id === tab}" class="${a && a === act ? 'live' : ''}">${name}${a && a !== 'join' ? '<span class="stu">학생</span>' : ''}</button>`).join('');
   fitNav();
   if (built !== tab) { V[tab].build(); built = tab; }
   V[tab].update();
@@ -446,7 +474,7 @@ function companyHtml(id, noBox) {
 }
 // 6차시 피칭 팝업: 왼쪽 회사 소개 발표 화면, 오른쪽 타이머·로고·포스터·점수
 const pitchDone = () => { if (timers.pitchTimer2) timers.pitchTimer2.stop(); };
-function pitchTimer() { Timer('pitchTimer2', [[60, '1분 피칭']], () => toast('1분 끝! 창을 닫고 주사위로 투자자 질문을 뽑으세요')); }
+function pitchTimer() { Timer('pitchTimer2', is8() ? [[120, '2분 피칭']] : [[60, '1분 피칭']], () => toast((is8() ? '2분' : '1분') + ' 끝! 창을 닫고 주사위로 투자자 질문을 뽑으세요')); }
 function openPitch() { if (!pOrder.length) return; drawPitch(); pitchTimer(); if (!$('dPitch').open) $('dPitch').showModal(); }
 function drawPitch() {
   const id = pOrder[pCur], t = team(id);
@@ -456,8 +484,8 @@ function drawPitch() {
     <button type="button" data-pmove="-1">← 이전 모둠</button><button type="button" data-pmove="1">다음 모둠 →</button><button type="button" class="pri" data-pclose>닫기</button>`;
   $('pPoster').innerHTML = po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>';
   // 6차시에 쓴 피칭 대본이 있으면 그걸, 없으면 1차시 회사 소개 대본을 보여 줌
-  const lines = D.lines((data.scripts || {})[id]);
-  $('pBody').innerHTML = lines.length ? `<div class="lbl">피칭 대본 · 약 ${D.seconds(lines.join(''))}초</div><ol class="script big">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : companyHtml(id, true);
+  const sc = (data.scripts || {})[id], lines = D.lines(sc), sty = is8() && sc && Array.isArray(sc.style) ? sc.style : [];
+  $('pBody').innerHTML = lines.length ? `<div class="lbl">피칭 대본 · 약 ${D.seconds(lines.join(''))}초${sty.length ? ' · ' + esc(sty.join(' + ')) : ''}</div><ol class="script big">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : companyHtml(id, true);
   $('pSide').innerHTML = '';
 }
 $('dPitch').addEventListener('click', (e) => {
@@ -480,11 +508,18 @@ function drawTeam() {
     if (lo || po) body = `<div class="cwrap"><div class="cmain">${body}</div><aside class="cside">
       <figure>${lo ? `<img src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<figcaption>회사 로고</figcaption></figure>
       <figure class="wide">${po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>'}<figcaption>홍보 포스터 (누르면 크게)</figcaption></figure></aside></div>`;
+  } else if (mode === 'ethics') {
+    const e = (data.ethics || {})[id];
+    body = e ? `<div class="s14 bigsay">${D.ethics(t.name, e).map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '<p class="muted">아직 선언문을 저장하지 않았어요.</p>';
+  } else if (mode === 'debug') {
+    const g = (data.debugs || {})[id];
+    body = g ? `<div class="bigdoc">${debugHtml(g)}</div>` : '<p class="muted">아직 디버깅 일지를 저장하지 않았어요.</p>';
   } else body = teamDocHtml(data, id, mediaAll[id]);
+  const memo = { company: ['회사 소개 발표', '회사 등록'], full: ['기획서 발표', '기획서 완성'], ethics: ['AI 윤리 선언 발표', 'AI 윤리 선언문'], debug: ['디버깅 일지 발표', '끝까지 디버깅 성공'] }[mode], okWhy = mode === 'debug' ? '디버깅 성공' : '미션 성공';
   $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>
-    <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button><button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
+    <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button>${is8() ? `<button type="button" data-mode="ethics" aria-pressed="${mode === 'ethics'}">AI 선언문</button><button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
     ${body}
-    <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${mode === 'company' ? '회사 소개 발표' : '기획서 발표'}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="미션 성공" data-memo="${mode === 'company' ? '회사 등록' : '기획서 완성'}">미션 성공 +1천만</button></div>`;
+    <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${memo[0]}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="${okWhy}" data-memo="${memo[1]}">${okWhy} +1천만</button></div>`;
 }
 const teamCard = (t, inner) => `<button type="button" class="pc" data-team="${t.id}" style="--c:${tColor(data, t.id)}"><div class="hd"><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)}</div>${inner}</button>`;
 const awardBtns = (amt, why, memo) => teams().map((t) => `<button type="button" data-aw="${t.id}" data-amt="${amt}" data-why="${esc(why)}" data-memo="${esc(memo || '')}">${esc(t.name)}</button>`).join('');
@@ -500,7 +535,7 @@ V.join = {
     main.innerHTML = `<div class="card"><div class="joinbox"><div class="qr">${qr}</div>
       <div><div class="muted" style="font-weight:700">학생 노트북·휴대폰으로 QR을 찍거나 주소에 들어와 방 번호를 넣어요</div>
       <div class="code disp">${esc(room)}</div><div class="url">${esc(url)}</div>
-      <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠만 골라요. 위쪽 탭 중 <span class="pill">학생</span> 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
+      <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠만 골라요. 위쪽 탭 중 ${is8() ? '<b style="color:var(--green)">●</b>' : '<span class="pill">학생</span>'} 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
       <div class="card"><h3 id="jCount"></h3><div class="tgrid" id="jTeams"></div></div>`;
   },
   update() {
@@ -528,7 +563,7 @@ V.board = {
     $('log').onclick = (e) => { const b = e.target.closest('[data-del]'); if (b) DB.remove(P('log/' + b.dataset.del)); };
   },
   update() {
-    $('sess').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<button type="button" data-s="${n}" aria-pressed="${boardSes() === n}">${n}차시</button>`).join('');
+    $('sess').innerHTML = SES().map((n) => `<button type="button" data-s="${n}" aria-pressed="${boardSes() === n}">${n}차시</button>`).join('');
     const logs = logList(data), s = ses();
     const vals = teams().map((t) => ({ ...t, v: C.START + logs.reduce((a, l) => a + (l.team === t.id ? l.amt : 0), 0), d: logs.reduce((a, l) => a + (l.team === t.id && l.s === s ? l.amt : 0), 0) }));
     const max = Math.max(200, ...vals.map((x) => x.v));
@@ -541,8 +576,8 @@ V.board = {
       <div class="tr"><div class="start" style="left:${C.START / max * 76}%" title="출발선 1억"></div><div class="fill" style="width:${Math.max(2, t.v / max * 76)}%"></div>
         <div class="val disp">${fmt(t.v)}<span class="dl${t.d ? '' : ' none'}">${s}차시 ${t.d ? sgn(t.d) : '획득 전'}</span></div></div>
       <div class="ct">${QUICK.map(([a, w]) => `<button type="button" data-q="${a}" data-w="${w}" title="${w}">+${fmt(a)}</button>`).join('')}<button type="button" data-more="1" aria-label="${esc(t.name)} 직접 입력" style="min-width:44px;font-size:20px">⋯</button></div></div>`).join('');
-    const sums = vals.map((t) => [1, 2, 3, 4, 5, 6].map((n) => logs.reduce((a, l) => a + (l.team === t.id && l.s === n ? l.amt : 0), 0)));
-    $('tbl').innerHTML = `<thead><tr><th>모둠</th>${[1, 2, 3, 4, 5, 6].map((n) => `<th class="${n === s ? 'cur' : ''}">${n}차시</th>`).join('')}<th>기업가치</th></tr></thead><tbody>` +
+    const sums = vals.map((t) => SES().map((n) => logs.reduce((a, l) => a + (l.team === t.id && l.s === n ? l.amt : 0), 0)));
+    $('tbl').innerHTML = `<thead><tr><th>모둠</th>${SES().map((n) => `<th class="${n === s ? 'cur' : ''}">${n}차시</th>`).join('')}<th>기업가치</th></tr></thead><tbody>` +
       vals.map((t, i) => `<tr><td><b>${esc(t.name)}</b></td>${sums[i].map((x, j) => `<td class="${j + 1 === s ? 'cur' : ''}">${x ? sgn(x) : '·'}</td>`).join('')}<td class="sum">${fmt(t.v)}</td></tr>`).join('') + '</tbody>';
     const recent = [...logs].reverse().slice(0, 50);
     $('log').innerHTML = recent.length ? recent.map((l) => `<li><div><b>${esc(tName(data, l.team))}</b> · ${esc(l.why)}${l.memo ? ' – ' + esc(l.memo) : ''}<small>${l.s}차시 · ${new Date(l.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</small></div><span class="amt${l.amt < 0 ? ' neg' : ''}">${sgn(l.amt)}</span><button type="button" data-del="${esc(l.id)}" aria-label="이 기록 지우기">✕</button></li>`).join('') : '<li class="empty">아직 기록이 없어요. 모둠 줄의 버튼을 누르면 여기에 쌓여요.</li>';
@@ -662,7 +697,7 @@ V.company = {
 /* ---------- 4·5차시 발명품 기획서 ---------- */
 V.plan = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">발명품 기획서</h2><p>4차시: 센서 · 발명품 · 선언문을 저장해요 (릴레이 선언 때 카드를 크게 띄워요). 5차시: 제미나이 추천과 최종 센서를 이어서 적어요.</p></div><span class="pill" id="plCnt"></span></div><div class="pgrid" id="plGrid"></div>`;
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">발명품 기획서</h2><p>4차시: 센서 · 발명품 · 선언문을 저장해요 (릴레이 선언 때 카드를 크게 띄워요). ${is8() ? 6 : 5}차시: 제미나이 추천과 최종 센서를 이어서 적어요.</p></div><span class="pill" id="plCnt"></span></div><div class="pgrid" id="plGrid"></div>`;
     $('plGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'full'); };
   },
   update() {
@@ -674,10 +709,57 @@ V.plan = {
   },
 };
 
+/* ---------- (8차시 수업) 5차시 AI 윤리 선언문 ---------- */
+V.ethics = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">우리 회사 AI 윤리 선언문</h2><p>모둠이 지킬 약속을 고르고 우리만의 약속을 더해 저장해요. 카드를 누르면 선언문이 크게 떠요. 다 함께 일어나 읽고 점수를 주세요.</p></div><span class="pill" id="etCnt"></span></div><div class="pgrid" id="etGrid"></div>`;
+    $('etGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'ethics'); };
+  },
+  update() {
+    const et = data.ethics || {}, ts = teams();
+    $('etCnt').textContent = `저장 ${ts.filter((t) => et[t.id]).length} / ${ts.length}`;
+    $('etGrid').innerHTML = ts.map((t) => { const e = et[t.id]; return teamCard(t, e ? `${D.ethics(t.name, e).slice(1).map((l) => `<p style="margin:4px 0;font-size:15px">${esc(l)}</p>`).join('')}<p class="muted small" style="margin:6px 0 0">${esc(e.nick || '')} · ${hhmm(e.t)} 저장</p>` : '<p class="muted">아직 저장 전이에요.</p>'); }).join('');
+  },
+};
+
+/* ---------- (8차시 수업) 6차시 디버깅 일지 ---------- */
+V.debug = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">디버깅 일지</h2><p>상황 · 문제 · 목표를 쓰면 제미나이 질문이 자동으로 만들어져요. 고친 방법과 최종 테스트까지 저장하면 여기에 모여요. 카드를 누르면 크게 봐요.</p></div><span class="pill" id="dbCnt"></span></div><div class="pgrid" id="dbGrid"></div>`;
+    $('dbGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'debug'); };
+  },
+  update() {
+    const db = data.debugs || {}, ts = teams();
+    $('dbCnt').textContent = `저장 ${ts.filter((t) => db[t.id]).length} / ${ts.length}`;
+    $('dbGrid').innerHTML = ts.map((t) => { const g = db[t.id], n = g && Array.isArray(g.tests) ? g.tests.length : 0; return teamCard(t, g ? `<p style="margin:4px 0"><b>문제</b> ${esc(g.prob || '-')}</p><p style="margin:4px 0"><b>해결</b> ${esc(g.fix || '아직 고치는 중')}</p>
+      <div class="st"><span class="${g.fix ? 'ok' : ''}">해결 방법</span><span class="${n === C.TESTS.length ? 'ok' : ''}">최종 테스트 ${n}/${C.TESTS.length}</span></div><p class="muted small" style="margin:6px 0 0">${esc(g.nick || '')} · ${hhmm(g.t)} 저장</p>` : '<p class="muted">아직 저장 전이에요.</p>'); }).join('');
+  },
+};
+
+/* ---------- (8차시 수업) 8차시 포스터 갤러리 워크 ---------- */
+V.gallery = {
+  build() {
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">포스터 갤러리 워크</h2><p>학생이 다른 모둠의 포스터를 보고 응원을 남기면 바로 여기에 붙어요. 부적절한 글은 ✕로 지우세요.</p></div><span class="pill" id="gaCnt"></span></div>
+      <div class="award" style="margin-bottom:16px"><b>응원을 잘 쓴 모둠 +5백만</b><span class="chips" id="gaAw"></span></div><div class="gwall" id="gaWall"></div>`;
+    $('gaWall').onclick = (e) => {
+      const z = e.target.closest('[data-zoom]'); if (z) { $('zoomImg').src = z.src; $('dZoom').showModal(); return; }
+      const b = e.target.closest('[data-gdel]'); if (b) DB.remove(P('gallery/' + b.dataset.gdel));
+    };
+  },
+  update() {
+    const ga = data.gallery || {}, ts = teams();
+    $('gaCnt').textContent = `응원 ${ts.reduce((s, t) => s + list(ga[t.id]).length, 0)}개`;
+    $('gaAw').innerHTML = awardBtns(5, '협동·발표', '갤러리 워크 응원');
+    $('gaWall').innerHTML = ts.map((t) => { const po = safeImg((mediaAll[t.id] || {}).poster), cs = list(ga[t.id]).sort((a, b) => num(b.t, 0) - num(a.t, 0)); return `<div class="gc" style="--c:${tColor(data, t.id)}"><div class="hd"><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)}<span class="pill">${cs.length}개</span></div>
+      ${po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>'}
+      <ul>${cs.map((c) => `<li><div><small><span class="dot" style="background:${tColor(data, c.from)}"></span>${esc(tName(data, c.from))} · ${esc(c.nick || '')}</small>${esc(c.txt)}</div><button type="button" data-gdel="${esc(t.id)}/${esc(c.id)}" aria-label="이 응원 지우기">✕</button></li>`).join('') || '<li class="muted">아직 없어요</li>'}</ul></div>`; }).join('');
+  },
+};
+
 /* ---------- 6차시 박람회 준비 ---------- */
 V.expo = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">박람회 준비: 로고 · 포스터 · 피칭 대본</h2><p>학생이 기획서에서 1분 피칭 대본을 쓰고, 캔바로 만든 로고 · 포스터를 올리면 여기에 모여요. 카드를 누르면 크게 봐요.</p></div><span class="pill" id="exCnt"></span></div><div class="pgrid" id="exGrid"></div>`;
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">${is8() ? '브랜딩' : '박람회 준비'}: 로고 · 포스터 · 피칭 대본</h2><p>학생이 기획서에서 1분 피칭 대본을 쓰고, 캔바로 만든 로고 · 포스터를 올리면 여기에 모여요. 카드를 누르면 크게 봐요.</p></div><span class="pill" id="exCnt"></span></div><div class="pgrid" id="exGrid"></div>`;
     $('exGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'full'); };
   },
   update() {
@@ -774,24 +856,24 @@ V.quiz = {
 /* ---------- 5차시 AI 버그 찾기 ---------- */
 V.bug = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">AI 버그 찾기 대회</h2><p>모둠이 틀린 문장을 골라 제출해요. 제출 순서가 기록되고, 정답을 공개하면 1등이 자동으로 정해져요.</p></div><div class="chips" id="bgR"></div></div>
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">AI 버그 찾기 대회${is8() ? ' · 팩트체커' : ''}</h2><p>모둠이 틀린 문장을 골라 제출해요. 제출 순서가 기록되고, 정답을 공개하면 1등이 자동으로 정해져요.</p></div><div class="chips" id="bgR"></div></div>
       <div class="c2"><div class="card"><div class="lbl" id="bgT"></div><ul class="stmts" id="bgS"></ul>
         <div class="row" style="margin-top:12px"><button type="button" class="pri big" id="bgShow"></button></div></div>
       <div class="card"><h3>모둠 제출 순서 <span class="muted small" id="bgCnt"></span></h3><ul class="subs" id="bgSubs"></ul>
         <div class="award" style="margin-top:12px"><b>먼저 다 맞힌 모둠 +1천만</b><button type="button" id="bgAw"></button></div></div></div>`;
     $('bgR').onclick = (e) => { const b = e.target.closest('[data-r]'); if (b) DB.update(P('bug'), { r: +b.dataset.r, reveal: false }); };
     $('bgShow').onclick = () => DB.set(P('bug/reveal'), !(data.bug || {}).reveal);
-    $('bgAw').onclick = () => { const w = this.subs().find((s) => s.ok); if (!w) return; add(w.team, 10, '미션 성공', `AI 버그 찾기 ${this.r() + 1}라운드 1등`); DB.set(P('bug/aw/' + this.r()), true); };
+    $('bgAw').onclick = () => { const w = this.subs().find((s) => s.ok); if (!w) return; add(w.team, 10, '미션 성공', `${bugs(data)[this.r()].title || 'AI 버그 찾기'} ${this.r() + 1}라운드 1등`); DB.set(P('bug/aw/' + this.r()), true); };
   },
-  r() { return Math.min(C.BUGS.length - 1, Math.max(0, num((data.bug || {}).r, 0))); },
+  r() { return Math.min(bugs(data).length - 1, Math.max(0, num((data.bug || {}).r, 0))); },
   subs() {
-    const B = C.BUGS[this.r()], wrong = B.s.map((s, i) => (s[1] ? -1 : i)).filter((i) => i >= 0).sort().join(',');
+    const B = bugs(data)[this.r()], wrong = B.s.map((s, i) => (s[1] ? -1 : i)).filter((i) => i >= 0).sort().join(',');
     return Object.entries(((data.bugSubs || {})[this.r()]) || {}).filter(([id, s]) => s && team(id)).map(([id, s]) => { const p = (Array.isArray(s.picks) ? s.picks : []).map(Number).filter((i) => i >= 0 && i < 5).sort(); return { team: id, picks: p, nick: s.nick, t: num(s.t, 0), ok: p.join(',') === wrong }; }).sort((a, b) => a.t - b.t);
   },
   update() {
-    const bd = data.bug || {}, r = this.r(), B = C.BUGS[r], rev = !!bd.reveal, subs = this.subs();
-    $('bgR').innerHTML = C.BUGS.map((x, i) => `<button type="button" data-r="${i}" aria-pressed="${i === r}">${i + 1}라운드 · ${x.t}</button>`).join('');
-    $('bgT').textContent = `AI의 답변 예시 — "${B.t}을(를) 어떻게 만들까?"`;
+    const bd = data.bug || {}, r = this.r(), B = bugs(data)[r], rev = !!bd.reveal, subs = this.subs();
+    $('bgR').innerHTML = bugs(data).map((x, i) => `<button type="button" data-r="${i}" aria-pressed="${i === r}">${i + 1}라운드 · ${x.t}</button>`).join('');
+    $('bgT').textContent = B.ask || `AI의 답변 예시 — "${B.t}을(를) 어떻게 만들까?"`;
     $('bgS').innerHTML = B.s.map(([t, ok, why], i) => `<li class="${rev ? (ok ? 'ok' : 'bad') : ''}"><span class="n">${rev ? (ok ? '✓' : '✗') : i + 1}</span><span>${esc(t)}${rev ? `<span class="why">${esc(why)}</span>` : ''}</span></li>`).join('');
     $('bgShow').textContent = rev ? '정답 숨기기' : '정답 공개';
     $('bgCnt').textContent = `${subs.length} / ${teams().length} 모둠`;
@@ -806,7 +888,7 @@ V.bug = {
 let pOrder = [], pCur = 0;
 V.pitch = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">1분 피칭 &amp; 투자자 질문</h2><p>순서를 뽑고, 1분 피칭 뒤 주사위로 질문을 골라 30초 답변.</p></div></div>
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">${is8() ? 2 : 1}분 피칭 &amp; 투자자 질문</h2><p>순서를 뽑고, ${is8() ? '2분 피칭(발표 1분 + 시연 1분)' : '1분 피칭'} 뒤 주사위로 질문을 골라 30초 답변.</p></div></div>
     <div class="c2"><div class="card"><div class="lbl">발표 순서</div><ol class="order" id="pOrder"></ol>
       <div class="row" style="margin-top:12px"><button type="button" id="pShuffle">순서 랜덤 뽑기</button><button type="button" id="pNext">다음 모둠 →</button></div><button type="button" class="pri" id="pOpen" style="width:100%;margin-top:10px">지금 모둠 발표 화면 크게 (타이머 포함)</button><p class="muted small" style="margin:6px 0 0">모둠 이름을 눌러도 발표 화면이 열려요.</p></div>
 
@@ -828,7 +910,7 @@ V.pitch = {
       const iv = setInterval(() => { d.textContent = DIE[Math.floor(Math.random() * 6)]; beep(300 + Math.random() * 300, 0.04); if (++n > (reduce ? 1 : 10)) { clearInterval(iv); d.classList.remove('roll'); d.textContent = DIE[fin]; $('dieQ').textContent = `${fin + 1}번 질문: ${C.QUESTIONS[fin]}`; $('roll').disabled = false; } }, 90);
     };
     $('pGood').onclick = () => { if (pOrder.length) add(pOrder[pCur], 5, '협동·발표', '투자자 질문에 잘 답함'); };
-    $('pPitch').onclick = () => { if (pOrder.length) add(pOrder[pCur], 10, '미션 성공', '1분 피칭 완료'); };
+    $('pPitch').onclick = () => { if (pOrder.length) add(pOrder[pCur], 10, '미션 성공', (is8() ? '2분' : '1분') + ' 피칭 완료'); };
   },
   update() {
     pOrder = pOrder.filter((id) => team(id)); teams().forEach((t) => { if (!pOrder.includes(t.id)) pOrder.push(t.id); });
@@ -853,8 +935,8 @@ V.fund = {
     $('fApply').onclick = () => {
       const rate = Math.min(50, Math.max(1, Math.round(num($('fRate').value, 1)))), tot = this.totals(), upd = {};
       logList(data).filter((l) => l.why === '크라우드 펀딩' && l.memo === '펀딩 집계').forEach((l) => { upd['log/' + l.id] = null; });
-      tot.forEach((x) => { if (x.p > 0) upd['log/' + newKey()] = { team: x.id, amt: x.p * rate, why: '크라우드 펀딩', memo: '펀딩 집계', s: 6, t: Date.now() }; });
-      DB.update(R(), upd); toast('펀딩 점수를 현황판(6차시)에 반영했어요');
+      tot.forEach((x) => { if (x.p > 0) upd['log/' + newKey()] = { team: x.id, amt: x.p * rate, why: '크라우드 펀딩', memo: '펀딩 집계', s: sess(data), t: Date.now() }; });
+      DB.update(R(), upd); toast(`펀딩 점수를 현황판(${sess(data)}차시)에 반영했어요`);
     };
     $('prizes').onclick = (e) => {
       const b = e.target.closest('[data-dbg]'); if (b) DB.set(P('awards/debug'), (data.awards || {}).debug === b.dataset.dbg ? null : b.dataset.dbg);
@@ -891,7 +973,15 @@ function drawSet() { $('cN').textContent = draft.length; $('names').innerHTML = 
 $('names').oninput = (e) => { const i = e.target.dataset.i; if (i != null) draft[+i].name = e.target.value; };
 $('cMinus').onclick = () => { if (draft.length > 3) { draft.pop(); drawSet(); } };
 $('cPlus').onclick = () => { if (draft.length < 8) { let n = draft.length + 1; while (draft.some((t) => t.id === 't' + n)) n++; draft.push({ id: 't' + n, name: (draft.length + 1) + '모둠' }); drawSet(); } };
-$('setb').onclick = () => { draft = teams().map((t) => ({ id: t.id, name: t.name })); disarm(); drawSet(); $('dSet').showModal(); };
+const drawN = () => $('setN').querySelectorAll('[data-n]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === sess(data)));
+$('setN').onclick = async (e) => {
+  const b = e.target.closest('[data-n]'), n = b ? +b.dataset.n : 0; if (!n || n === sess(data)) return;
+  if (n === 6 && logList(data).some((l) => l.s > 6)) { toast('7·8차시 점수가 있어서 6차시 수업으로 바꿀 수 없어요'); return; }
+  built = ''; await DB.set(P('meta/sessions'), n);
+  if (n === 6 && !TABS6.some((x) => x[0] === (data.phase || {}).act)) DB.set(P('phase'), { act: 'board', t: Date.now() });
+  drawN(); toast(`${n}차시 수업으로 바꿨어요`);
+};
+$('setb').onclick = () => { drawN(); draft = teams().map((t) => ({ id: t.id, name: t.name })); disarm(); drawSet(); $('dSet').showModal(); };
 $('sCancel').onclick = () => $('dSet').close();
 $('fSet').onsubmit = (e) => { e.preventDefault(); const o = {}; draft.forEach((t, i) => { o[t.id] = { name: t.name.trim() || (i + 1) + '모둠', o: i + 1 }; }); DB.set(P('teams'), o); $('dSet').close(); };
 $('dSet').addEventListener('click', async (e) => {
@@ -900,8 +990,8 @@ $('dSet').addEventListener('click', async (e) => {
   $('dSet').close();
   const w = b.dataset.wipe;
   if (w === 'room') { const code = room; if (!/^\d{4}$/.test(code)) return; await DB.remove(`media/${code}`); await DB.remove(`rooms/${code}`); roomPicker('반을 삭제했어요.'); return; }
-  const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, session: 1 };
-  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, plans: null, scripts: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
+  const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, gallery: null, session: 1 };
+  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, plans: null, scripts: null, ethics: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
   bG = bB = null; pOrder = []; pCur = 0; built = '';
   await DB.update(R(), upd);
   toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');

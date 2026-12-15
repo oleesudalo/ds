@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261215">
+<link rel="stylesheet" href="style.css?v=20261216">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -322,11 +322,11 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261215"></script>
+<script src="common.js?v=20261216"></script>
 <script>
 (async function () {
 'use strict';
-const { sess, bugs, debugHtml, DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
+const { radioHtml, sess, bugs, debugHtml, DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
 const hhmm = (t) => new Date(num(t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -341,7 +341,7 @@ const DIE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 // [탭 id, 이름, 학생 화면]
 const TABS6 = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·5차시 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['expo', '6차시 박람회 준비', 'expo'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
 // 8차시 수업 반에서 보이는 탭
-const TABS8 = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·6차시 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['ethics', '5차시 AI 윤리', 'ethics'], ['debug', '6차시 디버깅', 'debug'], ['expo', '7차시 브랜딩', 'expo'], ['gallery', '8차시 갤러리', 'gallery'], ['pitch', '8차시 피칭', ''], ['fund', '8차시 펀딩·시상', 'fund']];
+const TABS8 = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·6차시 기획서', 'plan'], ['radio', '5차시 라디오', 'radio'], ['bug', '5차시 AI 버그', 'bug'], ['debug', '6차시 디버깅', 'debug'], ['expo', '7차시 브랜딩', 'expo'], ['gallery', '8차시 갤러리', 'gallery'], ['pitch', '8차시 피칭', ''], ['fund', '8차시 펀딩·시상', 'fund']];
 let mediaAll = {}, mediaUnsub = null, teamView = null;
 
 const mode = await DB.init();
@@ -359,7 +359,7 @@ const R = () => `rooms/${room}`;
 const P = (p) => `rooms/${room}/${p}`;
 // 활동 탭이면 그 탭의 차시로 자동 기록. 현황판·접속 화면에서는 마지막으로 연 활동의 차시(현황판에서 바꿀 수 있음)
 const TAB_S = { detect: 1, company: 1, boar: 4, quiz: 4, plan: 5, bug: 5, expo: 6, pitch: 6, fund: 6 };
-const TAB_S8 = { detect: 1, company: 1, boar: 4, quiz: 4, bug: 5, ethics: 5, debug: 6, expo: 7, gallery: 8, pitch: 8, fund: 8 };
+const TAB_S8 = { detect: 1, company: 1, boar: 4, quiz: 4, radio: 5, bug: 5, debug: 6, expo: 7, gallery: 8, pitch: 8, fund: 8 };
 const boardSes = () => Math.min(sess(data), Math.max(1, num(data.session, 1)));
 // 8차시 수업의 기획서는 4차시와 6차시에 두 번 써요: 5차시 활동을 지났으면 6차시로 기록
 const tabS = (t) => (is8() ? (t === 'plan' ? (boardSes() >= 5 ? 6 : 4) : TAB_S8[t]) : TAB_S[t]);
@@ -508,16 +508,16 @@ function drawTeam() {
     if (lo || po) body = `<div class="cwrap"><div class="cmain">${body}</div><aside class="cside">
       <figure>${lo ? `<img src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<figcaption>회사 로고</figcaption></figure>
       <figure class="wide">${po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>'}<figcaption>홍보 포스터 (누르면 크게)</figcaption></figure></aside></div>`;
-  } else if (mode === 'ethics') {
-    const e = (data.ethics || {})[id];
-    body = e ? `<div class="s14 bigsay">${D.ethics(t.name, e).map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '<p class="muted">아직 선언문을 저장하지 않았어요.</p>';
+  } else if (mode === 'radio') {
+    const e = (data.radios || {})[id];
+    body = e ? `<div class="bigdoc">${radioHtml(id, e)}</div>` : '<p class="muted">아직 무선 알림 설계를 저장하지 않았어요.</p>';
   } else if (mode === 'debug') {
     const g = (data.debugs || {})[id];
     body = g ? `<div class="bigdoc">${debugHtml(g)}</div>` : '<p class="muted">아직 디버깅 일지를 저장하지 않았어요.</p>';
   } else body = teamDocHtml(data, id, mediaAll[id]);
-  const memo = { company: ['회사 소개 발표', '회사 등록'], full: ['기획서 발표', '기획서 완성'], ethics: ['AI 윤리 선언 발표', 'AI 윤리 선언문'], debug: ['디버깅 일지 발표', '끝까지 디버깅 성공'] }[mode], okWhy = mode === 'debug' ? '디버깅 성공' : '미션 성공';
+  const memo = { company: ['회사 소개 발표', '회사 등록'], full: ['기획서 발표', '기획서 완성'], radio: ['무선 알림 설계 발표', '무선 알림 설계'], debug: ['디버깅 일지 발표', '끝까지 디버깅 성공'] }[mode], okWhy = mode === 'debug' ? '디버깅 성공' : '미션 성공';
   $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>
-    <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button>${is8() ? `<button type="button" data-mode="ethics" aria-pressed="${mode === 'ethics'}">AI 선언문</button><button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
+    <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button>${is8() ? `<button type="button" data-mode="radio" aria-pressed="${mode === 'radio'}">무선 알림</button><button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
     ${body}
     <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${memo[0]}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="${okWhy}" data-memo="${memo[1]}">${okWhy} +1천만</button></div>`;
 }
@@ -709,16 +709,23 @@ V.plan = {
   },
 };
 
-/* ---------- (8차시 수업) 5차시 AI 윤리 선언문 ---------- */
-V.ethics = {
+/* ---------- (8차시 수업) 5차시 라디오 ---------- */
+V.radio = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">우리 회사 AI 윤리 선언문</h2><p>모둠이 지킬 약속을 고르고 우리만의 약속을 더해 저장해요. 카드를 누르면 선언문이 크게 떠요. 다 함께 일어나 읽고 점수를 주세요.</p></div><span class="pill" id="etCnt"></span></div><div class="pgrid" id="etGrid"></div>`;
-    $('etGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'ethics'); };
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">라디오: 무선 미션과 알림 설계</h2><p>짝 모둠끼리 같은 그룹 번호로 연습하고, 성공하면 바로 점수를 주세요. 아래 카드에는 학생이 저장한 무선 알림 설계가 모여요. 누르면 크게 떠요.</p></div><span class="pill" id="raCnt"></span></div>
+      <div class="pgrid" id="raPair" style="margin-bottom:16px"></div>
+      <div class="award" style="margin-bottom:10px"><b>이름 보내기 성공 +1천만</b><span class="chips" id="raA1"></span></div>
+      <div class="award" style="margin-bottom:16px"><b>비상 알림망 성공 +1천만</b><span class="chips" id="raA2"></span></div><div class="pgrid" id="raGrid"></div>`;
+    $('raGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'radio'); };
   },
   update() {
-    const et = data.ethics || {}, ts = teams();
-    $('etCnt').textContent = `저장 ${ts.filter((t) => et[t.id]).length} / ${ts.length}`;
-    $('etGrid').innerHTML = ts.map((t) => { const e = et[t.id]; return teamCard(t, e ? `${D.ethics(t.name, e).slice(1).map((l) => `<p style="margin:4px 0;font-size:15px">${esc(l)}</p>`).join('')}<p class="muted small" style="margin:6px 0 0">${esc(e.nick || '')} · ${hhmm(e.t)} 저장</p>` : '<p class="muted">아직 저장 전이에요.</p>'); }).join('');
+    const ra = data.radios || {}, ts = teams(), pr = {};
+    ts.forEach((t) => { const g = Math.ceil((D.radioGroup(t.id) - 10) / 2); (pr[g] = pr[g] || []).push(t); });
+    $('raCnt').textContent = `설계 저장 ${ts.filter((t) => ra[t.id]).length} / ${ts.length}`;
+    $('raPair').innerHTML = Object.keys(pr).map((g) => `<div class="card"><div class="disp" style="font-size:26px;color:var(--green)">그룹 ${g}</div>${pr[g].map((t) => `<b><span class="dot" style="background:${tColor(data, t.id)}"></span> ${esc(t.name)}</b>`).join(' ↔ ')}${pr[g].length < 2 ? ' <span class="muted">(모둠 안에서 둘로 나누거나 선생님과 짝)</span>' : ''}</div>`).join('');
+    $('raA1').innerHTML = awardBtns(10, '미션 성공', '라디오 이름 보내기');
+    $('raA2').innerHTML = awardBtns(10, '미션 성공', '마을 비상 알림망');
+    $('raGrid').innerHTML = ts.map((t) => { const e = ra[t.id]; return teamCard(t, e ? `<p style="margin:4px 0"><b>${esc(D.radioLine(e))}</b></p><div class="st"><span class="ok">그룹 ${D.radioGroup(t.id)}</span><span class="ok">"${esc(e.msg)}"</span></div><p class="muted small" style="margin:6px 0 0">${esc(e.nick || '')} · ${hhmm(e.t)} 저장</p>` : '<p class="muted">아직 저장 전이에요.</p>'); }).join('');
   },
 };
 
@@ -991,7 +998,7 @@ $('dSet').addEventListener('click', async (e) => {
   const w = b.dataset.wipe;
   if (w === 'room') { const code = room; if (!/^\d{4}$/.test(code)) return; await DB.remove(`media/${code}`); await DB.remove(`rooms/${code}`); roomPicker('반을 삭제했어요.'); return; }
   const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, gallery: null, session: 1 };
-  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, plans: null, scripts: null, ethics: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
+  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
   bG = bB = null; pOrder = []; pCur = 0; built = '';
   await DB.update(R(), upd);
   toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');

@@ -184,8 +184,8 @@
         ['꺼진 전자제품도 플러그를 꽂아 두면 전기를 쓸 수 있어요.', 1, '맞아요! 이렇게 새는 전기를 대기전력이라고 해요.'],
         ['LED 전구는 백열전구보다 전기를 훨씬 많이 써요.', 0, '반대예요. 같은 밝기라면 LED가 훨씬 적게 써요.']] },
     ],
-    // 8차시 수업: 5차시 AI 윤리 선언문, 6차시 최종 테스트, 7차시 발표 스타일
-    ETHICS: ['AI의 답은 반드시 우리가 직접 확인하겠습니다.', 'AI의 도움을 받았다면 투명하게 밝히겠습니다.', '다른 사람의 저작권을 지키겠습니다.', '개인정보는 AI에게 입력하지 않겠습니다.', '최종 결정과 책임은 AI가 아니라 우리가 지겠습니다.'],
+    // 8차시 수업: 5차시 라디오 점검, 6차시 최종 테스트, 7차시 발표 스타일
+    RADIO: ['보내는 기기와 받는 기기의 그룹 번호가 같아요', '메시지를 영어·숫자로 짧게 정했어요', '받는 쪽에서 무슨 일이 일어날지 정했어요'],
     TESTS: ['마이크로비트에 코드를 다운로드했어요', '센서가 원할 때만 정확하게 반응해요', '불빛·소리가 켜지고 다시 꺼져요', '프로젝트 이름에 모둠 이름을 쓰고 저장했어요'],
     STYLES: ['논리형 (숫자와 근거)', '감성형 (이야기)'],
     QUESTIONS: ['배터리가 떨어지면 어떻게 되나요?', '이 제품은 얼마에 팔 건가요?', '비슷한 제품과 뭐가 다른가요?', '고장 나면 누가 고치나요?', '정말 에너지가 절약되나요? 증거는요?', '사생활·개인정보 문제는 없나요?'],
@@ -247,12 +247,12 @@
       const n = clean((p || {}).name) || '발명품';
       return `우리는 ${prob} 문제를 해결하는 ${josa(n, '을를')} 만드는 그린 스타트업이야. 마이크로비트의 어떤 센서를 쓰면 좋을지 2가지만 추천해 줘.`;
     },
-    // (8차시 수업) 5차시 AI 윤리 선언문
-    ethics(name, e) {
-      e = e || {};
-      const n = clean(name) || '우리 회사', nth = ['하나', '둘', '셋', '넷', '다섯', '여섯'];
-      const own = clean(e.own), rules = (Array.isArray(e.rules) ? e.rules : []).concat(own ? [own] : []);
-      return [`저희 ${josa(n, '은는')} AI를 혁신의 도구로 사용하되, 윤리적 책임을 다하겠습니다!`, ...rules.map((x, i) => `${nth[i] || '또'}, ${x}`)];
+    // (8차시 수업) 5차시 라디오: 모둠마다 겹치지 않는 그룹 번호 (연습용 1~3과 다르게 11부터)
+    radioGroup(id) { return 10 + (num(String(id || '').replace(/\D/g, ''), 1) || 1); },
+    radioMsg(v) { return String(v || '').replace(/[^A-Za-z0-9 !?.-]/g, '').trim().slice(0, 10); },
+    radioLine(x) {
+      x = x || {};
+      return `${clean(x.from) || '○○'}에서 ${josa(clean(x.trig) || '○○', '을를')} 감지하면 '${D.radioMsg(x.msg) || '○○'}' 신호를 보내고, ${clean(x.to) || '○○'}에서 ${clean(x.act) || '○○'}!`;
     },
     // (8차시 수업) 6차시 디버깅 질문: 상황 + 문제 + 목표
     debugAsk(x, p) {
@@ -387,6 +387,15 @@
   };
   // 우리 앱이 만든 JPEG 그림 글자만 받기 (다른 글자가 끼면 화면에 넣지 않음)
   function safeImg(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ''; }
+  // 무선 알림 설계: 문장 + 블록 순서 (선생님 화면 팝업 · 학생 미리보기 공용)
+  function radioHtml(id, x) {
+    x = x || {};
+    const m = D.radioMsg(x.msg) || '○○', gr = [0, `시작하면 실행`, '#1E90FF'], gs = [1, `라디오 그룹을 ${D.radioGroup(id)} 로 설정`, '#E3008C'];
+    const bl = (h, rows) => `<div><b>${h}</b>${rows.map(([i, t, c]) => `<div style="margin:5px 0 0 ${i * 18}px;background:${c};color:#fff;font-weight:700;border-radius:8px;padding:7px 11px;font-size:15px;overflow-wrap:anywhere">${esc(t)}</div>`).join('')}</div>`;
+    return `<p class="declare">"${esc(D.radioLine(x))}"</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:10px">
+      ${bl(`보내는 쪽 · ${esc(x.from || '○○')}`, [gr, gs, [0, `${x.trig || '○○'} 감지하면 실행`, '#C724B1'], [1, `라디오 전송: 문자열 "${m}"`, '#E3008C']])}
+      ${bl(`받는 쪽 · ${esc(x.to || '○○')}`, [gr, gs, [0, '라디오 수신하면 실행: receivedString', '#E3008C'], [1, `만약 receivedString = "${m}" 이면`, '#008C8E'], [2, x.act || '○○', '#1E90FF']])}</div>`;
+  }
   // 디버깅 일지 (선생님 화면 팝업 · 학생 미리보기 공용)
   function debugHtml(g) {
     const ts = Array.isArray(g.tests) ? g.tests : [];
@@ -401,9 +410,9 @@
     const who = (o) => (o && o.nick ? `<span class="muted small"> · ${esc(o.nick)} · ${new Date(num(o.t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 저장</span>` : '');
     const none = '<p class="muted">아직 저장하지 않았어요.</p>';
     const tags = (a) => (a && a.length ? `<div class="tagrow">${a.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '<span class="muted">-</span>');
-    const sl = D.lines(s), is8 = sess(d) === 8, e = ((d.ethics || {})[id]) || null, g = ((d.debugs || {})[id]) || null;
+    const sl = D.lines(s), is8 = sess(d) === 8, e = ((d.radios || {})[id]) || null, g = ((d.debugs || {})[id]) || null;
     const extra = is8 ? `
-      <section class="docsec"><h4>AI 윤리 선언문 ${who(e)}</h4>${e ? D.ethics(tName(d, id), e).map((l, i) => (i ? `<p style="margin:4px 0">${esc(l)}</p>` : `<p class="declare">"${esc(l)}"</p>`)).join('') : none}</section>
+      <section class="docsec"><h4>무선 알림 설계 ${who(e)}</h4>${e ? radioHtml(id, e) : none}</section>
       <section class="docsec"><h4>디버깅 일지 ${who(g)}</h4>${g ? debugHtml(g) : none}</section>` : '';
     return `
       <section class="docsec"><h4>① 회사 소개 ${who(c)}</h4>${c ? `<div class="s14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
@@ -417,5 +426,5 @@
         <figure class="wide">${media.poster ? `<img src="${media.poster}" alt="포스터" data-zoom>` : '<div class="noimg">포스터 없음</div>'}<figcaption>포스터 ${C.POSTER_CHECK.filter(([k]) => (b.check || {})[k]).length}/${C.POSTER_CHECK.length} 점검</figcaption></figure></div></section>`;
   }
 
-  window.G = { sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
+  window.G = { radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
 })();

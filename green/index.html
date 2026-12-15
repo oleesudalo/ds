@@ -6,7 +6,7 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261215">
+<link rel="stylesheet" href="style.css?v=20261216">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
@@ -107,11 +107,11 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261215"></script>
+<script src="common.js?v=20261216"></script>
 <script>
 (async function () {
 'use strict';
-const { sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
+const { radioHtml, sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
 const mode = await DB.init();
@@ -188,9 +188,9 @@ function nameScreen() {
 
 /* ---------- 화면 ---------- */
 // 선생님이 이 활동을 켜면 기획서의 해당 칸이 바로 열려요
-const DOC_ACT = { company: 'company', plan: 'plan', ethics: 'ethics', debug: 'debug', expo: 'script' };
+const DOC_ACT = { company: 'company', plan: 'plan', radio: 'radio', debug: 'debug', expo: 'script' };
 // 셋째 칸이 8이면 8차시 수업 반에만 보여요
-const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['ethics', '🤝 AI 선언문', 8], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터'], ['all', '전체 보기']];
+const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['radio', '📡 무선 알림', 8], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터'], ['all', '전체 보기']];
 function render() {
   pending = false;
   if (!data) return;
@@ -215,7 +215,7 @@ function say(m, ok) { ui.msg = m; ui.msgOk = !!ok; }
 function msgHtml() { const m = ui.msg; ui.msg = ''; return m ? `<p class="msg${ui.msgOk ? ' ok' : ''}">${esc(m)}</p>` : ''; }
 
 /* ---------- 기획서 ---------- */
-const saved = (sec) => { const t = myTeam(); return ({ company: (data.company || {})[t], plan: (data.plans || {})[t], ethics: (data.ethics || {})[t], debug: (data.debugs || {})[t], script: (data.scripts || {})[t], brand: ((data.brand || {})[t] || {}).look })[sec] || null; };
+const saved = (sec) => { const t = myTeam(); return ({ company: (data.company || {})[t], plan: (data.plans || {})[t], radio: (data.radios || {})[t], debug: (data.debugs || {})[t], script: (data.scripts || {})[t], brand: ((data.brand || {})[t] || {}).look })[sec] || null; };
 // 지금 보이는 값 = 저장 안 한 내 글(dr) > 모둠에 저장된 글
 function cur(sec) { return Object.assign({}, saved(sec) || {}, ui.dr[sec] || {}); }
 function edit(sec, f, v) { if (!ui.dr[sec]) ui.dr[sec] = {}; ui.dr[sec][f] = v; }
@@ -267,14 +267,21 @@ function docView(sec, phaseLed) {
       ${inp('plan', 'why', '④ 이 센서로 정한 이유', { area: true, max: 150, cls: 'short', ph: 'AI 추천을 그대로 믿지 않고, 실제로 해 보고 정했나요?' })}</div>
       ${saveBar('plan', '발명품 기획서 저장')}`;
     $('gemCopy').onclick = async () => { try { await navigator.clipboard.writeText($('gemText').textContent); toast('질문을 복사했어요. 제미나이에 붙여 넣어요!'); } catch (e) { toast('복사가 막혀 있어요. 글자를 길게 눌러 복사하세요.'); } };
-  } else if (sec === 'ethics') {
-    const e = cur('ethics'), sel = arr(e.rules), prev = (v) => D.ethics(tName(data, t), v).map((l, i) => `<p${i ? ' style="margin:6px 0"' : ' class="declare"'}>${esc(l)}</p>`).join('');
-    body.innerHTML = `<h2 class="t disp">우리 회사 AI 윤리 선언문</h2><p class="lead">AI를 똑똑하고 바르게 쓰기 위한 약속이에요. 모둠이 의논해서 정해요.</p>
-      <div class="card"><div class="lbl">① 우리가 지킬 약속을 골라요 (3개 이상)</div><div class="checks" data-chips="rules" data-sec="ethics">${C.ETHICS.map((r) => `<button type="button" data-v="${esc(r)}" aria-pressed="${sel.includes(r)}">${esc(r)}</button>`).join('')}</div>
-      ${inp('ethics', 'own', '② 우리 회사만의 약속 한 문장', { area: true, max: 80, cls: 'short', ph: '예) AI에게 묻기 전에 우리끼리 먼저 생각하겠습니다.' })}</div>
-      <div class="lbl" style="margin-top:18px">완성된 선언문 (모두 일어나 오른손을 들고 읽어요)</div><div class="s14" id="ePrev">${prev(e)}</div>
-      ${saveBar('ethics', 'AI 윤리 선언문 저장')}`;
-    body.addEventListener('input', () => { $('ePrev').innerHTML = prev(Object.assign({}, cur('ethics'), { own: $('f_ethics_own').value })); });
+  } else if (sec === 'radio') {
+    const e = cur('radio'), sel = arr(e.tests), n = num(String(t).replace(/\D/g, ''), 1) || 1, pl = saved('plan');
+    const mate = data.teams && data.teams['t' + (n % 2 ? n + 1 : n - 1)];
+    body.innerHTML = `<h2 class="t disp">무선 알림 설계</h2><p class="lead">우리 발명품이 위험이나 소식을 멀리까지 알려 준다면? 라디오로 보낼 알림을 설계해요.</p>
+      <div class="card"><div class="tagrow"><span>연습 그룹 번호: ${Math.ceil(n / 2)}${mate ? ` (짝: ${esc(mate.name)})` : ''}</span><span>우리 발명품 그룹 번호: ${D.radioGroup(t)}</span></div>
+      ${pl && pl.name ? `<p class="muted small" style="margin:8px 0 0">우리 발명품: <b>${esc(pl.name)}</b></p>` : ''}
+      ${inp('radio', 'from', '어디에서 보내나요?', { max: 20, ph: '예) 할머니 지팡이' })}
+      ${inp('radio', 'trig', '무엇을 감지하면 보내나요?', { max: 20, ph: '예) 넘어짐' })}
+      ${inp('radio', 'msg', '보낼 메시지 (영어 · 숫자 10글자까지)', { max: 10, ph: '예) SOS', help: 'LED 화면은 한글을 보여 줄 수 없어요. 짧은 영어나 숫자로 정해요.' })}
+      ${inp('radio', 'to', '어디에서 받나요?', { max: 20, ph: '예) 마을 회관' })}
+      ${inp('radio', 'act', '받으면 무슨 일이 일어나나요?', { max: 30, ph: '예) 사이렌이 울려요' })}</div>
+      <div class="lbl" style="margin-top:18px">자동으로 완성된 설계와 블록 순서</div><div class="card" id="rPrev">${radioHtml(t, e)}</div>
+      <div class="card" style="margin-top:12px"><h3>설계 점검표</h3><div class="checks" data-chips="tests" data-sec="radio">${C.RADIO.map((r) => `<button type="button" data-v="${esc(r)}" aria-pressed="${sel.includes(r)}">${esc(r)}</button>`).join('')}</div></div>
+      ${saveBar('radio', '무선 알림 설계 저장')}`;
+    body.addEventListener('input', () => { const o = {}; ['from', 'trig', 'msg', 'to', 'act'].forEach((k) => { o[k] = $('f_radio_' + k).value; }); $('rPrev').innerHTML = radioHtml(t, o); });
   } else if (sec === 'debug') {
     const g = cur('debug'), sel = arr(g.tests), pl = saved('plan');
     body.innerHTML = `<h2 class="t disp">디버깅 일지</h2><p class="lead">버그는 개발자에게 매일 일어나는 일! 무엇이 문제였고 어떻게 고쳤는지 기록해요.</p>
@@ -355,10 +362,11 @@ async function saveSec(sec) {
     const o = { problem: tx('problem', 40), sensors: arr(v.sensors).filter((x) => C.SENSORS.includes(x)), outputs: arr(v.outputs).filter((x) => C.OUTPUTS.includes(x)), name: tx('name', 20), how: tx('how', 150), gemAnswer: tx('gemAnswer', 300), final: arr(v.final).filter((x) => C.SENSORS.includes(x)), why: tx('why', 150), nick, t: now };
     if (!o.name && !o.sensors.length) { say('발명품 이름이나 센서를 먼저 정해 주세요'); return render(); }
     await DB.set(P('plans/' + t), o);
-  } else if (sec === 'ethics') {
-    const o = { rules: C.ETHICS.filter((r) => arr(v.rules).includes(r)), own: tx('own', 80), nick, t: now };
-    if (!o.rules.length && !o.own) { say('지킬 약속을 골라 주세요'); return render(); }
-    await DB.set(P('ethics/' + t), o);
+  } else if (sec === 'radio') {
+    const raw = tx('msg', 10), o = { from: tx('from', 20), trig: tx('trig', 20), msg: D.radioMsg(raw), to: tx('to', 20), act: tx('act', 30), tests: C.RADIO.filter((r) => arr(v.tests).includes(r)), nick, t: now };
+    if (raw && !o.msg) { say('보낼 메시지는 영어나 숫자로 써 주세요. 예) SOS'); return render(); }
+    if (!o.msg || !o.trig) { say('무엇을 감지할지와 보낼 메시지를 먼저 적어 주세요'); return render(); }
+    await DB.set(P('radios/' + t), o);
   } else if (sec === 'debug') {
     const o = { situ: tx('situ', 80), prob: tx('prob', 80), goal: tx('goal', 80), fix: tx('fix', 200), tests: C.TESTS.filter((r) => arr(v.tests).includes(r)), nick, t: now };
     if (!o.situ && !o.prob && !o.fix && !o.tests.length) { say('상황이나 문제를 먼저 적어 주세요'); return render(); }

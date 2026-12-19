@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>제미나이 아이디 빌려 쓰기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--deep:#0F3B2E;--green:#1F8A4C;--sun:#FFC93C;--bg:#F2F7F2;--line:#DCE8DF;--mute:#567064}
+body{margin:0;background:var(--bg);color:var(--deep);font:500 17px/1.5 "Noto Sans KR",sans-serif;word-break:keep-all}
+button,a.btn{font:700 16px "Noto Sans KR",sans-serif;min-height:48px;padding:0 18px;border:0;border-radius:12px;cursor:pointer;white-space:nowrap}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+header{background:var(--deep);color:#fff;padding:22px 18px}
+.in{max-width:680px;margin:0 auto}
+header .in{display:flex;align-items:center;gap:12px;justify-content:space-between}
+h1{font:400 clamp(19px,5.4vw,34px)/1.2 "Black Han Sans",sans-serif;margin:0}
+#qrBtn{background:#ffffff22;color:#fff;min-height:44px}
+main{padding:20px 18px 110px}
+h2{font-size:18px;margin:0 0 10px}
+section{margin-bottom:26px}
+ul{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+li{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px}
+li+li{border-top:1px solid var(--line)}
+li span{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+li button{background:#E3F1E7;color:#14653A}
+li button.on{background:var(--green);color:#fff}
+.pw{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 16px}
+.pw span{flex:1;font-size:20px;letter-spacing:.18em}
+.pw button{background:var(--sun);color:var(--deep)}
+a.btn{display:flex;align-items:center;justify-content:center;background:var(--green);color:#fff;text-decoration:none;min-height:56px;font-size:18px}
+.note{color:var(--mute);font-size:15px;margin:12px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:14px 22px;border-radius:14px;font-weight:700;white-space:nowrap;visibility:hidden}
+#toast.show{visibility:visible}
+dialog{border:0;border-radius:20px;padding:24px;text-align:center;max-width:94vw}
+dialog::backdrop{background:#0F3B2Ecc}
+#qr{width:min(70vh,78vw);margin:0 auto 14px}#qr svg,#qr img,#qr canvas{display:block;width:100%;height:auto}
+dialog button{background:var(--deep);color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>제미나이 아이디 빌려 쓰기</h1><button type="button" id="qrBtn" hidden>QR 크게</button></div></header>
+<main class="in">
+  <p id="msg">불러오는 중이에요.</p>
+  <div id="app" hidden>
+    <section><h2>1. 아이디 하나를 골라 복사</h2><ul id="ids"></ul></section>
+    <section><h2>2. 비밀번호 복사 (모두 같아요)</h2><div class="pw"><span aria-label="가려진 비밀번호">••••••••</span><button type="button" id="pwBtn">비밀번호 복사</button></div></section>
+    <section><h2>3. 제미나이에 로그인</h2><a class="btn" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">제미나이 열기</a>
+    <p class="note">이름이나 전화번호 같은 개인정보는 적지 마세요. 다 쓰면 꼭 로그아웃해 주세요.</p></section>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><div id="qr"></div><button type="button" id="close">닫기</button></dialog>
+<script src="../green/lib/qrcode.js"></script>
+<script>
+// 아이디와 비밀번호는 암호화되어 있고, 푸는 열쇠는 선생님이 나눠 주는 주소의 # 뒤에만 있어요.
+const BOX = 'AUBTiN+TthTsqdA6zFogGvICB4htWbnmDXXQQHCLbJhMh2J79agbcPDA2Ta+pPr0vyr6j+HdzJx6G1MXBhYKttsgTTa80a06xDmhf1Q+l60QIKbQa1dkU9Uz2ixm5aU/Qg5gxW3sWPysX7EUOOdMEuN8oNGC4FAw+BasOFm9pYtc2lPAEsOi+7vUdVYlVJMLvUh54yJicw7xZ5p6BsnxszIbk89KIbcG+/9tfyp0AWM5oxoDrNQgutP8lq3nHyct';
+const $ = (i) => document.getElementById(i);
+const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+let timer;
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('show'), 2200); }
+async function copy(v) {
+  try { await navigator.clipboard.writeText(v); return true; } catch (e) { /* 앱 속 브라우저용 예비 방법 */ }
+  const t = document.createElement('textarea');
+  t.value = v; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;left:-9999px;font-size:16px';
+  document.body.append(t); t.select(); t.setSelectionRange(0, v.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 아래에서 안내 */ }
+  t.remove(); return ok;
+}
+const FAIL = '복사가 안 돼요. 크롬에서 열어 주세요';
+async function start() {
+  let d;
+  try {
+    const b = bytes(BOX), key = await crypto.subtle.importKey('raw', bytes(location.hash.slice(1)), 'AES-GCM', false, ['decrypt']);
+    d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))));
+  } catch (e) { $('app').hidden = $('qrBtn').hidden = true; $('msg').hidden = false; $('msg').textContent = '선생님이 알려 준 QR이나 주소로 다시 들어와 주세요.'; return; }
+  $('msg').hidden = true; $('app').hidden = $('qrBtn').hidden = false;
+  $('ids').replaceChildren(...d.ids.map((id) => {
+    const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button');
+    s.textContent = id; b.type = 'button'; b.textContent = '복사'; b.setAttribute('aria-label', id + ' 복사');
+    b.onclick = async () => {
+      if (!await copy(id)) return toast(FAIL);
+      $('ids').querySelectorAll('button').forEach((x) => { x.className = ''; x.textContent = '복사'; });
+      b.className = 'on'; b.textContent = '복사됨'; toast('아이디를 복사했어요');
+    };
+    li.append(s, b); return li;
+  }));
+  $('pwBtn').onclick = async () => toast(await copy(d.pw) ? '비밀번호를 복사했어요' : FAIL);
+}
+$('qrBtn').onclick = () => { const q = qrcode(0, 'M'); q.addData(location.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }); $('dlg').showModal(); };
+$('close').onclick = () => $('dlg').close();
+window.addEventListener('hashchange', start);
+start();
+</script>
+</body>
+</html>

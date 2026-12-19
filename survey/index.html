@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설문 코드 확인</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 교실 칠판 옆 게시판처럼 밝고 친근하게, 중학생이 바로 알아보게
+IDEA: 한 사람에 한 장씩 나눠주는 입장권(티켓) — 코드 부분은 절취선 너머 떼어가는 쪽
+PICTURE: 노란 바탕 위에 펀칭 구멍과 점선 절취선이 있는 흰 티켓들이 줄지어 놓인 모습
+COLOUR and TYPE: 학교 노랑 바탕, 먹색 글씨, 토마토 빨강 포인트 / 제목 Do Hyeon, 본문 Gowun Dodum, 코드 IBM Plex Mono
+LAYOUT: 짧은 제목과 3단계 안내, 검색칸, 그 아래 바로 티켓 격자. 폰에서는 한 줄 한 장
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffd43b,#1c1a14);
+  --bg2:light-dark(#ffc61a,#24211a);
+  --ink:light-dark(#1b1a17,#f5efdc);
+  --muted:light-dark(#5b5545,#b8ae93);
+  --paper:light-dark(#fffdf6,#2d2a22);
+  --line:light-dark(#1b1a17,#f5efdc);
+  --accent:#ff5a36;
+  --accent-ink:#fff;
+  --stub:light-dark(#fff1e9,#3a2a22);
+  --done:light-dark(#1f8a4c,#6ee39f);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;
+  background-image:radial-gradient(circle at 1px 1px, color-mix(in srgb,var(--ink) 12%,transparent) 1px, transparent 0);background-size:22px 22px}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-bottom:22px}
+h1{font-family:"Do Hyeon","Malgun Gothic",sans-serif;font-weight:400;font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0}
+h1 span{display:inline-block;background:var(--ink);color:var(--bg);padding:2px 12px 4px;border-radius:10px;transform:rotate(-2deg);margin-left:4px}
+.class{font-size:16px;color:var(--muted);margin:8px 0 0}
+.steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:8px;background:var(--paper);border:2px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;font-size:15px;box-shadow:3px 3px 0 var(--line)}
+.steps b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:16px}
+.searchbox{position:relative;margin-bottom:26px}
+.searchbox svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:22px;height:22px;stroke:var(--ink)}
+.search{width:100%;font:inherit;font-size:18px;color:var(--ink);padding:15px 16px 15px 50px;border:2px solid var(--line);border-radius:14px;background:var(--paper);outline:none;box-shadow:4px 4px 0 var(--line);transition:transform .12s,box-shadow .12s}
+.search::placeholder{color:var(--muted)}
+.search:focus{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--accent)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--paper);border:2px solid var(--line);border-radius:14px;box-shadow:4px 4px 0 var(--line);overflow:hidden}
+.ticket::before,.ticket::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:var(--bg);border:2px solid var(--line);right:calc(var(--stubw) - 11px);z-index:1}
+.ticket::before{top:-12px}.ticket::after{bottom:-12px}
+.ticket{--stubw:150px}
+.left{padding:14px 14px 14px 16px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.num{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+.name{font-family:"Do Hyeon",sans-serif;font-size:28px;line-height:1.1}
+.code{width:var(--stubw);border:0;border-left:2px dashed var(--line);background:var(--stub);color:var(--ink);cursor:pointer;padding:14px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;transition:background .15s}
+.code strong{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:21px;letter-spacing:1.5px;color:var(--accent);white-space:nowrap}
+.code small{font-size:13px;color:var(--muted);white-space:nowrap}
+.code:hover{background:color-mix(in srgb,var(--accent) 18%,var(--paper))}
+.code:focus-visible{outline:3px solid var(--accent);outline-offset:-5px}
+.ticket{transition:transform .15s ease,box-shadow .15s ease}
+.ticket:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
+.ticket.copied .code small{color:var(--done);font-weight:700}
+.empty{grid-column:1/-1;text-align:center;font-family:"Do Hyeon",sans-serif;font-size:24px;padding:40px 0}
+.foot{margin-top:34px;font-size:14px;color:var(--muted);text-align:center}
+
+.qrbtn{font:inherit;font-size:15px;min-height:36px;padding:0 14px;margin-left:6px;border:2px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
+#qrDlg{border:2px solid var(--line);border-radius:20px;padding:20px;background:#fff;max-width:94vw}#qrDlg::backdrop{background:#000a}
+#qr{width:min(70vh,78vw);margin-bottom:14px}#qr svg{display:block;width:100%;height:auto}#qrClose{width:100%;cursor:pointer}
+
+/* 복사 완료 창 */
+.overlay{position:fixed;inset:0;background:color-mix(in srgb,#000 55%,transparent);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.show{display:flex}
+.dialog{position:relative;background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:30px 24px 20px;width:100%;max-width:400px;text-align:center;box-shadow:8px 8px 0 var(--accent)}
+.stamp{position:absolute;top:-18px;right:18px;background:var(--done);color:#fff;font-family:"Do Hyeon",sans-serif;font-size:18px;padding:6px 14px;border-radius:8px;transform:rotate(6deg);border:2px solid var(--line)}
+.stamp.fail{background:var(--accent)}
+.overlay.show .stamp{animation:stamp .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stamp{from{transform:rotate(-12deg) scale(1.8);opacity:0}to{transform:rotate(6deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.overlay.show .stamp{animation:none}.ticket,.search{transition:none}}
+.dname{font-family:"Do Hyeon",sans-serif;font-size:26px;margin:0 0 10px}
+.dcode{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:clamp(30px,9vw,40px);letter-spacing:5px;margin:0 0 12px;padding:10px;border:2px dashed var(--line);border-radius:12px;background:var(--stub);color:var(--accent)}
+.tip{font-size:15px;color:var(--muted);margin:0 0 18px;line-height:1.6}
+.tip b{color:var(--ink)}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-family:"Do Hyeon",sans-serif;font-size:22px;border:2px solid var(--line);border-radius:14px;box-shadow:4px 4px 0 var(--line);transition:transform .1s,box-shadow .1s}
+.go:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--line)}
+.go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.close{margin-top:10px;width:100%;min-height:44px;background:none;border:none;color:var(--muted);font:inherit;font-size:16px;cursor:pointer;border-radius:10px}
+.close:focus-visible,.go:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+@media (max-width:600px){
+  .ticket{--stubw:138px}
+  .name{font-size:25px}
+  .code strong{font-size:19px}
+  .steps li{font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>설문 코드 <span>받아가기</span></h1>
+      <p class="class">중학교 3학년 · 27명 <button class="qrbtn" id="qrBtn" type="button" hidden>QR 크게</button></p>
+    </div>
+    <ol class="steps">
+      <li><b>1</b>내 이름 찾기</li>
+      <li><b>2</b>코드 누르기</li>
+      <li><b>3</b>설문하러 가서 붙여넣기</li>
+    </ol>
+  </div>
+
+  <div class="searchbox">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+    <input class="search" id="search" type="search" placeholder="이름이나 번호로 찾기 (예: 김, 12)" autocomplete="off" aria-label="이름이나 번호로 찾기">
+  </div>
+
+  <main id="list"></main>
+  <p class="foot">코드는 한 사람에 하나예요. 꼭 내 이름의 코드를 눌러 주세요.</p>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="dName">
+  <div class="dialog">
+    <div class="stamp" id="stamp">복사 완료!</div>
+    <p class="dname" id="dName"></p>
+    <p class="dcode" id="dCode"></p>
+    <p class="tip">설문 사이트의 코드 입력칸에<br><b>붙여넣기</b> 하세요 (Ctrl+V · 길게 눌러 붙여넣기)</p>
+    <a class="go" id="go" href="https://newsac.kosac.re.kr/public/survey" target="_blank" rel="noopener">설문하러 가기 →</a>
+    <button class="close" id="close" type="button">닫기</button>
+  </div>
+</div>
+
+<dialog id="qrDlg"><div id="qr"></div><button class="go" id="qrClose" type="button">닫기</button></dialog>
+<script src="../green/lib/qrcode.js"></script>
+<script>
+{
+// 이름과 코드는 암호화되어 있고, 푸는 열쇠는 선생님이 나눠 주는 주소의 # 뒤에만 있어요.
+const BOX = "O7UQE078Vq5guIOEmNzrcypI9QPcOqRMCjUzkxQV+uob88KnLJwTVq2dgZNgxGXrsxH0s1tilNMsbkaQPReqzEgutvQuRBUpTeR3QrtTOBs+mwzer8Bpv5cl7RDkTZlZGlNAbWKm2A95NxnWVyPqe14cXRiXwo2Hq8i57ILGaP4K/776IGqR6p8Pd97FYL4XAdhhaD35CjQaK2/oXzRtYZndQqBR8Tvp0xKqxed6+no2d35XjoHvUR7ePScVhgs3zFT33fZu6HOyWvjoh3KRYMEEOB/HVD7ZZgaa9N5+zNlZLQRTz4nHTDquOAWwzFbsKE7vvJQQMNr1hsnCwbJvdUaow+kZsmiYJY5alpMR5hXC+ZxcFbq30a00Vj4pr4pc54oBsBoIrKh5nGzZArhbCZB+mTXzIBa8h3cmT6N7J+mT3cIYL3EtDFlzE+PQvRvHcrY0L+VdWnM+JoJP/lMSdP9da8MSNnCknMZGfCoUzBGbFrVCTlkvDV/hslkgUl6N7xPsL9mXTVexLZYfvUkVhuuDNoUDSLjVTV2fH3siNsj+I8ctUJUA9kRiUSDnTFpuM2piCvRzH1FNz2KXsOq1P4iQwOZB3hEWWlSLzHOK8dEm5U1IAJaMLnSxx8Vei3fbe6VC5iwm5PyjghzkVVlxBmVNGblEQwUHF8YO/MzFKmw94vEHplXqmEBHErX2glQ3nCmHLeWJirQOZe4QkmgfuCiShlSKn8n5c4CyBWYu6SewFhOuhBf/WNikpIZMa/e3f1eh3NkfQNEEY8X/TFbNvLDcdfspfVl7kib4Twfejv0WPubt3Yty2ThU1Etwi8iR0QTjZagGuqYMa9A7XSKlTHTQxmNPkUDWWY8NMkGk4Ej6eLYQEEK909Qzb4E=";
+let students = [];
+const bytes = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function start() {
+  try {
+    const b = bytes(BOX), key = await crypto.subtle.importKey("raw", bytes(location.hash.slice(1)), "AES-GCM", false, ["decrypt"]);
+    students = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12))));
+    document.getElementById("qrBtn").hidden = false;
+    render(search.value);
+  } catch (e) {
+    students = []; document.getElementById("qrBtn").hidden = true;
+    list.innerHTML = '<p class="empty">선생님이 알려 준 QR이나 주소로 다시 들어와 주세요</p>';
+  }
+}
+const list = document.getElementById("list");
+const search = document.getElementById("search");
+const overlay = document.getElementById("overlay");
+const stamp = document.getElementById("stamp");
+const copied = new Set();
+
+function render(filter) {
+  const q = filter.trim().replace("*", "");
+  const rows = students.filter(([n, name]) => !q || name.replace("*", "").includes(q) || String(n) === q);
+  if (!rows.length) { list.innerHTML = '<p class="empty">찾는 이름이 없어요</p>'; return; }
+  list.innerHTML = rows.map(([n, name, code]) => `
+    <article class="ticket${copied.has(n) ? " copied" : ""}" data-n="${n}">
+      <div class="left"><span class="num">No. ${String(n).padStart(2, "0")}</span><span class="name">${name}</span></div>
+      <button class="code" type="button" aria-label="${name} 코드 ${code} 복사">
+        <strong>${code}</strong><small>${copied.has(n) ? "✓ 복사했어요" : "눌러서 복사"}</small>
+      </button>
+    </article>`).join("");
+}
+
+list.addEventListener("click", e => {
+  const btn = e.target.closest(".code");
+  if (!btn) return;
+  const n = Number(btn.closest(".ticket").dataset.n);
+  const [, name, code] = students.find(s => s[0] === n);
+  copyCode(n, name, code);
+});
+
+async function copyCode(n, name, code) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(code); ok = true; }
+  catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove();
+  }
+  if (ok) copied.add(n);
+  stamp.textContent = ok ? "복사 완료!" : "직접 입력해 주세요";
+  stamp.classList.toggle("fail", !ok);
+  document.getElementById("dName").textContent = name;
+  document.getElementById("dCode").textContent = code;
+  overlay.classList.remove("show"); void overlay.offsetWidth;
+  overlay.classList.add("show");
+  document.getElementById("go").focus();
+  render(search.value);
+}
+
+const hide = () => overlay.classList.remove("show");
+document.getElementById("close").addEventListener("click", hide);
+document.getElementById("go").addEventListener("click", hide);
+overlay.addEventListener("click", e => { if (e.target === overlay) hide(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+search.addEventListener("input", () => { if (students.length) render(search.value); });
+window.addEventListener("hashchange", start);
+document.getElementById("qrBtn").addEventListener("click", () => {
+  const q = qrcode(0, "M"); q.addData(location.href); q.make();
+  document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
+  document.getElementById("qrDlg").showModal();
+});
+document.getElementById("qrClose").addEventListener("click", () => document.getElementById("qrDlg").close());
+start();
+}
+</script>
+</body>
+</html>

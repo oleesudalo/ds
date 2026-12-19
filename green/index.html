@@ -6,7 +6,7 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261219">
+<link rel="stylesheet" href="style.css?v=20261219b">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
@@ -98,6 +98,13 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 .checks button[aria-pressed=true]{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,#fff)}
 .checks button::before{content:"☐";font-size:18px}
 .checks button[aria-pressed=true]::before{content:"☑";color:var(--green)}
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.roles button{min-height:92px;padding:10px;background:#fff;border:2px solid var(--line);white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.35;word-break:keep-all}
+.roles button:first-child{grid-column:1/-1}
+.roles b{font-size:18px}.roles small{font-size:13px;font-weight:500;color:var(--mute)}.roles em{font-style:normal;font-size:16px;font-weight:700;color:var(--green)}
+.roles button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}.roles button[aria-pressed=true] small,.roles button[aria-pressed=true] em{color:#fff}
+.mate{background:var(--track);padding:6px 12px;border-radius:999px;font-weight:700}
+.roles button:disabled{opacity:1;background:var(--track);cursor:default}
 </style>
 </head>
 <body>
@@ -107,11 +114,11 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261219"></script>
+<script src="common.js?v=20261219b"></script>
 <script>
 (async function () {
 'use strict';
-const { radioHtml, sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
+const { roles, radioHtml, sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
 const mode = await DB.init();
@@ -120,7 +127,7 @@ $('demo').hidden = mode !== 'demo';
 const cid = clientId();
 let room = new URLSearchParams(location.search).get('room') || store.get('g_s_room', '');
 let data = null, unsub = null, pending = false;
-const ui = { vals: {}, zone: '', when: '', picks: {}, alloc: null, allocFor: '', changing: false, team: '', msg: '', msgOk: false,
+const ui = { vals: {}, zone: '', when: '', picks: {}, alloc: null, allocFor: '', changing: false, role: false, team: '', msg: '', msgOk: false,
   doc: false, sec: null, lastAct: null, dr: {}, drTeam: '', media: {}, mediaKey: '', mediaUnsub: null, busy: '' };
 const P = (p) => `rooms/${room}/${p}`;
 let toastT = null;
@@ -156,15 +163,46 @@ async function leaveRoom() {
   const code = room;
   if (unsub) unsub(); unsub = null;
   if (ui.mediaUnsub) { ui.mediaUnsub(); ui.mediaUnsub = null; } ui.mediaKey = '';
-  try { await DB.remove(`rooms/${code}/players/${cid}`); } catch (e) { /* */ }
+  try { await dropRoles(code); await DB.remove(`rooms/${code}/players/${cid}`); } catch (e) { /* */ }
   room = ''; data = null; store.set('g_s_room', '');
-  Object.assign(ui, { vals: {}, team: '', changing: false, doc: false, sec: null, lastAct: null, dr: {}, drTeam: '' });
+  Object.assign(ui, { vals: {}, team: '', changing: false, role: false, doc: false, sec: null, lastAct: null, dr: {}, drTeam: '' });
   history.replaceState(null, '', location.pathname + (/demo=1/.test(location.search) ? '?demo=1' : ''));
   window.scrollTo(0, 0); joinScreen(); toast('반에서 나왔어요');
 }
 const meP = () => (data.players || {})[cid];
 const myTeam = () => { const p = meP(); return p && teamList(data).some((t) => t.id === p.team) ? p.team : ''; };
 const mates = (t) => list(data.players).filter((p) => p.team === t).sort((a, b) => num(a.at, 0) - num(b.at, 0));
+
+/* ---------- 모둠 역할 ---------- */
+const myRole = () => roles(data, myTeam()).find((r) => r.cid === cid);
+// 내가 맡은 자리 비우기 (exT/exK 자리는 남김)
+async function dropRoles(code, exT, exK) {
+  const all = (data && data.roles) || {}, upd = {};
+  Object.keys(all).forEach((t) => Object.keys(all[t] || {}).forEach((k) => { if (all[t][k] === cid && !(t === exT && k === exK)) upd[`${t}/${k}`] = null; }));
+  if (Object.keys(upd).length) await DB.update(`rooms/${code}/roles`, upd);
+}
+async function pickRole(k) {
+  const t = myTeam(), r = roles(data, t).find((v) => v.k === k);
+  if (!r || ui.roleBusy) return;
+  if (r.cid === cid) { await DB.remove(P(`roles/${t}/${k}`)); return; }
+  ui.roleBusy = true;
+  try {
+    const ok = await DB.claim(P(`roles/${t}/${k}`), cid, r.raw);
+    if (ok) { await dropRoles(room, t, k); toast(`${r.ic} ${r.n}을 맡았어요!`.replace(/([12])을/, '$1 자리를')); }
+    else if (ok === false) { say('방금 다른 친구가 먼저 맡았어요. 다른 역할을 골라 주세요.'); render(); }
+  } finally { ui.roleBusy = false; }
+}
+function roleScreen(waiting) {
+  const t = myTeam(), rs = roles(data, t), ms = mates(t), left = rs.filter((r) => !r.cid).length, me = myRole();
+  const rest = ms.filter((p) => !rs.some((r) => r.cid && (data.players || {})[r.cid] && r.cid === p.id));
+  app.innerHTML = `<h2 class="t disp">우리 모둠 역할 정하기</h2><p class="lead">모둠 친구들과 먼저 이야기한 다음, <b>맡은 사람이 자기 기기에서</b> 눌러요. 팀장 1명, 코딩 2명이에요.</p>
+    <div class="card"><div class="roles" id="rsel">${rs.map((r) => `<button type="button" data-r="${r.k}" aria-pressed="${r.cid === cid}" ${r.cid && r.cid !== cid ? 'disabled' : ''}><b>${r.ic} ${r.n}</b><small>${r.job}</small><em>${r.cid ? esc(r.nick) + (r.cid === cid ? ' (나)' : '') : '내가 할래요'}</em></button>`).join('')}</div>
+    ${msgHtml()}<p class="muted small" style="margin:10px 0 0">${me ? '다시 누르면 취소돼요. 다른 빈자리를 누르면 역할이 바뀌어요.' : left ? '역할을 고르지 않으면 팀원이에요. 팀원은 아이디어, 자료, 디자인을 맡아요.' : '역할이 다 정해졌어요. 나는 팀원이에요. 아이디어, 자료, 디자인을 맡아요.'}</p></div>
+    <div class="card" style="margin-top:12px"><h3>우리 모둠 (${ms.length}명)</h3><div class="chips">${rs.filter((r) => r.cid).map((r) => `<span class="mate">${r.ic} ${esc(r.nick)}</span>`).join('')}${rest.map((p) => `<span class="mate">${esc(p.nick)}</span>`).join('')}</div></div>
+    ${waiting ? '<p class="muted center" style="margin-top:16px">입장 완료! 선생님 화면을 봐 주세요. 곧 활동이 시작돼요.</p>' : '<button type="button" id="rgo" class="pri big" style="width:100%;margin-top:14px">활동하러 가기</button>'}`;
+  $('rsel').onclick = (e) => { const b = e.target.closest('[data-r]'); if (b && !b.disabled) pickRole(b.dataset.r); };
+  if ($('rgo')) $('rgo').onclick = () => { ui.role = false; window.scrollTo(0, 0); render(); };
+}
 
 function nameScreen() {
   const p = meP() || {};
@@ -180,7 +218,8 @@ function nameScreen() {
     const nick = ($('nick').value || '').trim().slice(0, 10);
     if (!nick) { $('nmsg').textContent = '닉네임을 써 주세요'; return; }
     if (!ui.team) { $('nmsg').textContent = '우리 모둠을 골라 주세요'; return; }
-    delete ui.vals.nick; ui.changing = false;
+    delete ui.vals.nick; ui.changing = false; ui.role = true;
+    if (p.team && p.team !== ui.team) await dropRoles(room);
     await DB.set(P('players/' + cid), { nick, team: ui.team, at: Date.now() });
   };
   if ($('cancel')) $('cancel').onclick = () => { ui.changing = false; render(); };
@@ -202,13 +241,14 @@ function draw() {
   if (!myTeam() || ui.changing) { nameScreen(); return; }
   const p = meP(), t = myTeam(), act = (data.phase || {}).act || 'board';
   if (ui.drTeam !== t) { ui.drTeam = t; ui.dr = {}; }
-  if (act !== ui.lastAct) { ui.lastAct = act; ui.doc = false; ui.sec = null; }
+  if (act !== ui.lastAct) { if (ui.lastAct) ui.role = false; ui.lastAct = act; ui.doc = false; ui.sec = null; }
   const docAct = DOC_ACT[act], inDoc = ui.doc || !!docAct;
-  $('meBox').innerHTML = `<a id="canvaBtn" href="${CANVA_URL}" target="_blank" rel="noopener noreferrer">🎨 캔바 초대 링크</a><button type="button" id="docBtn" aria-pressed="${inDoc}">${inDoc && !docAct ? '✕ 기획서 닫기' : '📋 우리 기획서'}</button><div class="me"><span class="dot" style="background:${tColor(data, t)}"></span>${esc(tName(data, t))} · ${esc(p.nick)}<button type="button" id="chg">바꾸기</button></div><button type="button" id="outBtn">🚪 반 나가기</button>`;
+  $('meBox').innerHTML = `<a id="canvaBtn" href="${CANVA_URL}" target="_blank" rel="noopener noreferrer">🎨 캔바 초대 링크</a><button type="button" id="docBtn" aria-pressed="${inDoc}">${inDoc && !docAct ? '✕ 기획서 닫기' : '📋 우리 기획서'}</button><div class="me"><span class="dot" style="background:${tColor(data, t)}"></span>${esc(tName(data, t))} · ${myRole() ? myRole().ic + ' ' : ''}${esc(p.nick)}<button type="button" id="chg">바꾸기</button></div><button type="button" id="outBtn">🚪 반 나가기</button>`;
   $('outBtn').onclick = leaveRoom;
   $('chg').onclick = () => { ui.changing = true; ui.team = t; render(); };
-  $('docBtn').onclick = () => { if (docAct) ui.sec = ui.sec === 'all' ? null : 'all'; else ui.doc = !ui.doc; window.scrollTo(0, 0); render(); };
-  if (inDoc) docView(ui.sec || docAct || 'company', !!docAct);
+  $('docBtn').onclick = () => { ui.role = false; if (docAct) ui.sec = ui.sec === 'all' ? null : 'all'; else ui.doc = !ui.doc; window.scrollTo(0, 0); render(); };
+  if (ui.role && act !== 'join') roleScreen(false);
+  else if (inDoc) docView(ui.sec || docAct || 'company', !!docAct);
   else (VIEWS[act] || VIEWS.board)();
 }
 function say(m, ok) { ui.msg = m; ui.msgOk = !!ok; }
@@ -424,11 +464,7 @@ async function upload(kind, file) {
 
 /* ---------- 활동 화면 ---------- */
 const VIEWS = {
-  join() {
-    const t = myTeam(), ms = mates(t);
-    app.innerHTML = `<div class="wait"><div class="ic">👋</div><h2 class="t disp">입장 완료!</h2><p class="lead">선생님 화면을 봐 주세요. 곧 활동이 시작돼요.<br>위쪽 <b>📋 우리 기획서</b>는 언제든 열 수 있어요.</p></div>
-      <div class="card"><h3>우리 모둠 (${ms.length}명)</h3><div class="chips">${ms.map((p) => `<span style="background:var(--track);padding:6px 12px;border-radius:999px;font-weight:700">${esc(p.nick)}</span>`).join('')}</div></div>`;
-  },
+  join() { roleScreen(true); },
   board() {
     const rk = ranking(data), t = myTeam(), i = rk.findIndex((x) => x.id === t), mine = rk[i];
     app.innerHTML = `<div class="hero"><small>${esc(mine.name)}의 기업가치</small><div class="v disp">${fmt(mine.v)}</div><small>전체 ${rk.length}개 회사 중 ${i + 1}위</small></div>

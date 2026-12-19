@@ -50,6 +50,15 @@
       await this.set(path + '/' + key, val);
       return key;
     },
+    // 빈자리 맡기: 두 명이 동시에 눌러도 먼저 누른 한 명만 성공. stale = 이미 나간 학생이라 비어 있는 것으로 볼 값
+    async claim(path, val, stale) {
+      const free = (v) => v == null || v === val || (stale != null && v === stale);
+      if (this.mode === 'firebase') {
+        try { return (await fb.m.runTransaction(fb.m.ref(fb.db, path), (v) => (free(v) ? val : undefined))).committed; } catch (e) { showDbError(e); return null; }
+      }
+      if (!free(getAt(demoTree, path))) return false;
+      setAt(demoTree, path, val); demoSave(); return true;
+    },
     async remove(path) { return this.set(path, null); },
     // 연결 상태 표시: 평소엔 구석에 작은 '연결됨', 끊기면 화면 위에 크게 알림
     watchConn(role) {
@@ -151,6 +160,8 @@
     START: 100, // 백만 원 단위: 100 = 1억
     COLORS: ['#1F8A4C', '#2E86DE', '#E8590C', '#C2255C', '#7048E8', '#0B7285', '#B08800', '#5C940D'],
     ZONES: [['class', '우리 교실'], ['school', '우리 학교'], ['town', '우리 동네'], ['home', '우리 집']],
+    // 모둠 역할: 팀장 1명, 코딩 2명 (나머지는 팀원)
+    ROLES: [['lead', '👑', '팀장', '의견을 모으고 할 일을 나눠요'], ['code1', '💻', '코딩 1', '마이크로비트 코드를 만들어요'], ['code2', '💻', '코딩 2', '코드를 확인하고 테스트해요']],
     // 친환경 주제 8가지: [키, 그림, 이름, 문제 예시, 센서 힌트]
     TOPICS: [
       ['trash', '♻️', '쓰레기·재활용', ['자꾸 넘치는 분리수거함', '길에 버려진 일회용 컵', '섞여 버려지는 재활용품'], '초음파 센서로 통이 얼마나 찼는지 재요'],
@@ -437,5 +448,10 @@
         <figure class="wide">${media.poster ? `<img src="${media.poster}" alt="포스터" data-zoom>` : '<div class="noimg">포스터 없음</div>'}<figcaption>포스터 ${C.POSTER_CHECK.filter(([k]) => (b.check || {})[k]).length}/${C.POSTER_CHECK.length} 점검</figcaption></figure></div></section>`;
   }
 
-  window.G = { radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
+  // 모둠 역할표: 반을 나갔거나 모둠을 옮긴 학생의 자리는 빈자리로 봄
+  function roles(d, team) {
+    const r = ((d.roles || {})[team]) || {}, ps = d.players || {};
+    return C.ROLES.map(([k, ic, n, job]) => { const raw = r[k] || null, p = raw && ps[raw], ok = !!p && p.team === team; return { k, ic, n, job, raw, cid: ok ? raw : null, nick: ok ? String(p.nick || '') : '' }; });
+  }
+  window.G = { roles, radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
 })();

@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261219">
+<link rel="stylesheet" href="style.css?v=20261219b">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -49,6 +49,9 @@ main{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 48px}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .tbox{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
 .tbox b{display:flex;align-items:center;gap:6px}
+.rl{display:grid;gap:4px;margin:8px 0 4px}
+.rl button,.rl i{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border-radius:8px;font-size:14px;font-style:normal;text-align:left;justify-content:flex-start}
+.rl button{background:color-mix(in srgb,var(--green) 14%,#fff);color:var(--deep);font-weight:500}.rl button b{display:inline;font-weight:800}.rl i{border:1.5px dashed var(--line);color:var(--mute)}
 .tbox span{display:inline-block;background:var(--track);border-radius:8px;padding:2px 8px;margin:4px 4px 0 0;font-size:14px}
 /* 현황판 */
 .board{padding:8px 18px 12px}
@@ -326,7 +329,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261219"></script>
+<script src="common.js?v=20261219b"></script>
 <script>
 (async function () {
 'use strict';
@@ -539,13 +542,14 @@ V.join = {
     main.innerHTML = `<div class="card"><div class="joinbox"><div class="qr">${qr}</div>
       <div><div class="muted" style="font-weight:700">학생 노트북·휴대폰으로 QR을 찍거나 주소에 들어와 방 번호를 넣어요</div>
       <div class="code disp">${esc(room)}</div><div class="url">${esc(url)}</div>
-      <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠만 골라요. 위쪽 탭 중 ${is8() ? '<b style="color:var(--green)">●</b>' : '<span class="pill">학생</span>'} 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
-      <div class="card"><h3 id="jCount"></h3><div class="tgrid" id="jTeams"></div></div>`;
+      <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠을 고르고, 모둠에서 👑 팀장 1명과 💻 코딩 2명을 정해요. 위쪽 탭 중 ${is8() ? '<b style="color:var(--green)">●</b>' : '<span class="pill">학생</span>'} 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
+      <div class="card"><h3 id="jCount"></h3><div class="tgrid" id="jTeams"></div><p class="muted small" style="margin:10px 0 0">역할 이름을 누르면 그 자리를 비울 수 있어요. 잘못 골랐을 때 써요.</p></div>`;
+    $('jTeams').onclick = (e) => { const b = e.target.closest('[data-role]'); if (b && confirm(`${b.dataset.who} 자리를 비울까요?`)) DB.remove(P('roles/' + b.dataset.role)); };
   },
   update() {
     const ps = players();
     $('jCount').textContent = `들어온 학생 ${ps.length}명`;
-    $('jTeams').innerHTML = teams().map((t) => { const m = ps.filter((p) => p.team === t.id); return `<div class="tbox"><b><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)} <span class="muted small">${m.length}명</span></b><div>${m.map((p) => `<span>${esc(p.nick)}</span>`).join('')}</div></div>`; }).join('');
+    $('jTeams').innerHTML = teams().map((t) => { const rs = G.roles(data, t.id), m = ps.filter((p) => p.team === t.id && !rs.some((r) => r.cid === p.id)), all = ps.filter((p) => p.team === t.id); return `<div class="tbox"><b><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)} <span class="muted small">${all.length}명</span></b><div class="rl">${rs.map((r) => (r.cid ? `<button type="button" data-role="${t.id}/${r.k}" data-who="${esc(r.nick)} (${r.n})">${r.ic} ${r.n} <b>${esc(r.nick)}</b></button>` : `<i>${r.ic} ${r.n} 아직 없음</i>`)).join('')}</div><div>${m.map((p) => `<span>${esc(p.nick)}</span>`).join('')}</div></div>`; }).join('');
   },
 };
 
@@ -1015,7 +1019,7 @@ $('dSet').addEventListener('click', async (e) => {
   const w = b.dataset.wipe;
   if (w === 'room') { const code = room; if (!/^\d{4}$/.test(code)) return; await DB.remove(`media/${code}`); await DB.remove(`rooms/${code}`); roomPicker('반을 삭제했어요.'); return; }
   const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, gallery: null, session: 1 };
-  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
+  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, roles: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
   bG = bB = null; pOrder = []; pCur = 0; built = '';
   await DB.update(R(), upd);
   toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');

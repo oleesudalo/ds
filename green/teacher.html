@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261216">
+<link rel="stylesheet" href="style.css?v=20261219">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -97,6 +97,10 @@ th.cur{color:var(--gain)}td.cur{background:color-mix(in srgb,var(--sun) 18%,tran
 .ev .h .w{margin-left:auto;background:var(--track);border-radius:6px;padding:0 6px}
 .ev .wh{font-weight:800;margin:4px 0 0}
 .ev .wt{margin:0;font-size:15px}
+.ev .tp{margin:5px 0 0;font-size:12px;font-weight:700;color:var(--green)}
+.tpw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tpw span{display:flex;align-items:center;gap:5px;padding:8px 10px;border-radius:10px;background:var(--track);color:var(--mute);font-weight:700;font-size:15px;white-space:nowrap}.tpw b{margin-left:auto}
+.tpw .on{background:color-mix(in srgb,var(--green) 16%,#fff);color:var(--deep)}
 .ev .bt{display:flex;gap:4px;margin-top:6px}
 .ev .bt button{min-height:32px;font-size:12px;padding:0 8px;border-radius:8px}
 .ev.star .bt [data-star]{background:var(--sun)}
@@ -322,7 +326,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261216"></script>
+<script src="common.js?v=20261219"></script>
 <script>
 (async function () {
 'use strict';
@@ -607,12 +611,14 @@ const dCount = {
   },
   stop() { clearInterval(this.iv); this.iv = null; const el = $('dTimer'); if (el) { el.hidden = true; el.textContent = '5:00'; el.classList.remove('end'); } },
 };
+const tpName = (k) => { const x = C.TOPICS.find((v) => v[0] === k); return x ? `${x[1]} ${x[2]}` : ''; };
 V.detect = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">에너지 낭비 탐정단: 증거 벽</h2><p>학생이 "어디서 · 무엇이 · 언제"를 제출하면 바로 여기에 붙어요. 겹치는 증거는 '중복'을 눌러 빼세요.</p></div>
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">환경 문제 탐정단: 증거 벽</h2><p>학생이 8가지 친환경 주제를 골라 "어디서 · 무엇이 · 언제"를 제출하면 바로 여기에 붙어요. 겹치는 증거는 '중복'을 눌러 빼세요.</p></div>
       <div class="row" style="align-items:center"><div class="miniT disp" id="dTimer" hidden aria-live="off">5:00</div><button type="button" id="dOpen" class="pri big"></button><button type="button" id="dJudgeBtn" class="sun big">증거 심사 (랜덤)</button></div></div>
       <div class="c2"><div class="card"><h3>모둠별 증거 수 <span class="muted small" id="dTotal"></span></h3><div class="bars" id="dBars"></div></div>
-      <div class="card"><h3>상 주기</h3><div class="award" style="margin-bottom:10px"><b>가장 많이 찾은 모둠 +1천만</b><button type="button" id="dAw1"></button></div><div class="award"><b>★ 기발한 증거 모둠 +5백만</b><button type="button" id="dAw2"></button></div>
+      <div class="card" style="grid-column:1/-1;order:3"><h3>주제별 증거 수 <span class="muted small">아직 비어 있는 주제를 찾아 주세요!</span></h3><div class="tpw" id="dTopics"></div></div>
+      <div class="card"><h3>상 주기</h3><div class="award" style="margin-bottom:10px"><b>가장 많이 찾은 모둠 +1천만</b><button type="button" id="dAw1"></button></div><div class="award" style="margin-bottom:10px"><b>가장 다양한 주제 +1천만</b><button type="button" id="dAw3"></button></div><div class="award"><b>★ 기발한 증거 모둠 +5백만</b><button type="button" id="dAw2"></button></div>
       <p class="muted small" style="margin:10px 0 0">증거 카드의 ★를 누르면 기발한 증거로 표시돼요. 부적절한 글은 ✕로 지우세요.</p></div></div>
       <div class="wall" id="dWall" style="margin-top:16px"></div>`;
     // 접수 시작하면 타이머가 나타나며 바로 시작, 마감하면 멈추고 사라짐
@@ -634,12 +640,18 @@ V.detect = {
       const best = top[0].n; top.filter((x) => x.n === best).forEach((x) => add(x.id, 10, '미션 성공', '탐정단 최다 증거'));
       DB.set(P('detect/aw1'), true);
     };
+    $('dAw3').onclick = () => {
+      const top = this.kinds().filter((x) => x.k > 0); if (!top.length) return;
+      top.filter((x) => x.k === top[0].k).forEach((x) => add(x.id, 10, '미션 성공', '탐정단 최다 주제'));
+      DB.set(P('detect/aw3'), true);
+    };
     $('dAw2').onclick = () => {
       const given = (data.detect || {}).aw2 || {};
       const ts = [...new Set(this.items().filter((i) => i.star && !i.dup).map((i) => i.team))].filter((t) => !given[t] && team(t));
       ts.forEach((t) => { add(t, 5, '협동·발표', '탐정단 기발한 증거'); DB.set(P('detect/aw2/' + t), true); });
     };
   },
+  kinds() { const its = this.items().filter((i) => !i.dup && C.TOPICS.some((x) => x[0] === i.topic)); return teams().map((t) => ({ ...t, k: new Set(its.filter((i) => i.team === t.id).map((i) => i.topic)).size })).sort((a, b) => b.k - a.k); },
   items() { return list(data.detectItems).sort((a, b) => num(b.t, 0) - num(a.t, 0)); },
   counts() { const its = this.items().filter((i) => !i.dup); return teams().map((t) => ({ ...t, n: its.filter((i) => i.team === t.id).length })).sort((a, b) => b.n - a.n); },
   update() {
@@ -652,11 +664,16 @@ V.detect = {
     const stars = [...new Set(its.filter((i) => i.star && !i.dup).map((i) => i.team))].filter((t) => !(d.aw2 || {})[t] && team(t));
     $('dAw1').textContent = d.aw1 ? '지급 완료' : (cs[0] && cs[0].n ? cs.filter((x) => x.n === cs[0].n).map((x) => x.name).join(', ') + '에게 주기' : '증거가 아직 없어요');
     $('dAw1').disabled = !!d.aw1 || !(cs[0] && cs[0].n);
+    const kd = this.kinds(), kn = Object.fromEntries(kd.map((x) => [x.id, x.k])), ok = its.filter((i) => !i.dup);
+    $('dTopics').innerHTML = C.TOPICS.map(([k, ic, n]) => { const m = ok.filter((i) => i.topic === k).length; return `<span class="${m ? 'on' : ''}">${ic} ${n} <b>${m}</b></span>`; }).join('');
+    $('dBars').querySelectorAll('.n').forEach((el, i) => { el.textContent = `${cs[i].n}개 · ${kn[cs[i].id]}주제`; });
+    $('dAw3').textContent = d.aw3 ? '지급 완료' : (kd[0] && kd[0].k ? kd.filter((x) => x.k === kd[0].k).map((x) => x.name).join(', ') + `에게 주기 (${kd[0].k}가지)` : '증거가 아직 없어요');
+    $('dAw3').disabled = !!d.aw3 || !(kd[0] && kd[0].k);
     $('dAw2').textContent = stars.length ? stars.map((t) => tName(data, t)).join(', ') + '에게 주기' : '★ 표시된 증거가 없어요';
     $('dAw2').disabled = !stars.length;
     $('dWall').innerHTML = C.ZONES.map(([z, zn]) => { const zs = its.filter((i) => i.zone === z); return `<div class="zone"><h4><span>${zn}</span><span class="muted">${zs.length}</span></h4>${zs.map((i) => `<div class="ev${i.dup ? ' dup' : ''}${i.star ? ' star' : ''}" data-k="${esc(i.id)}">
       <div class="h"><span class="dot" style="background:${tColor(data, i.team)}"></span>${esc(tName(data, i.team))}<span class="w">${esc(i.when)}</span></div>
-      <p class="wh">${esc(i.where)}</p><p class="wt">${esc(i.what)}</p>
+      <p class="wh">${esc(i.where)}</p><p class="wt">${esc(i.what)}</p>${tpName(i.topic) ? `<p class="tp">${tpName(i.topic)}</p>` : ''}
       <div class="bt"><button type="button" data-dup>중복</button><button type="button" data-star>★</button><button type="button" data-del aria-label="이 증거 지우기">✕</button></div></div>`).join('') || '<p class="muted small" style="margin:4px">아직 없어요</p>'}</div>`; }).join('');
   },
 };
@@ -667,9 +684,9 @@ function judge() {
   else {
     const i = its[Math.floor(Math.random() * its.length)];
     const zn = (C.ZONES.find((z) => z[0] === i.zone) || ['', ''])[1];
-    j.innerHTML = `<div class="z">${esc(zn)} · ${esc(tName(data, i.team))} · ${esc(i.when)}</div><p class="wh disp">${esc(i.where)}</p><p class="wt">${esc(i.what)}</p>
-      <p class="muted">이건 진짜 에너지 낭비일까? 어떻게 하면 줄일 수 있을까?</p>
-      <div class="acts" style="justify-content:center"><button type="button" class="sun" data-star="${esc(i.id)}">★ 기발한 증거</button><button type="button" class="ghost" data-dupk="${esc(i.id)}">낭비 아님 (제외)</button><button type="button" data-again>다시 뽑기</button><button type="button" class="pri" data-close>닫기</button></div>`;
+    j.innerHTML = `<div class="z">${tpName(i.topic) ? tpName(i.topic) + ' · ' : ''}${esc(zn)} · ${esc(tName(data, i.team))} · ${esc(i.when)}</div><p class="wh disp">${esc(i.where)}</p><p class="wt">${esc(i.what)}</p>
+      <p class="muted">누가, 또는 어떤 생물이 불편할까? 어떻게 하면 해결할 수 있을까?</p>
+      <div class="acts" style="justify-content:center"><button type="button" class="sun" data-star="${esc(i.id)}">★ 기발한 증거</button><button type="button" class="ghost" data-dupk="${esc(i.id)}">환경 문제 아님 (제외)</button><button type="button" data-again>다시 뽑기</button><button type="button" class="pri" data-close>닫기</button></div>`;
   }
   if (!$('dJudge').open) $('dJudge').showModal();
 }
@@ -690,7 +707,7 @@ V.company = {
   update() {
     const co = data.company || {}, ts = teams();
     $('coCnt').textContent = `등록 ${ts.filter((t) => co[t.id]).length} / ${ts.length}`;
-    $('coGrid').innerHTML = ts.map((t) => { const c = co[t.id]; return teamCard(t, c ? `<div class="s14">${D.company(c).map(([x, v, z]) => `<p>${x} <b class="blank">${esc(v || '　')}</b> ${z}</p>`).join('')}</div><p class="muted small" style="margin:6px 0 0">${esc(c.nick || '')} · ${hhmm(c.t)} 등록</p>` : '<p class="muted">학생 화면에서 등록하면 여기에 떠요.</p>'); }).join('');
+    $('coGrid').innerHTML = ts.map((t) => { const c = co[t.id]; return teamCard(t, c ? `<div class="s14">${D.company(c).map(([x, v, z]) => `<p>${x} <b class="blank">${esc(v || '　')}</b> ${z}</p>`).join('')}</div><p class="muted small" style="margin:6px 0 0">${tpName(c.topic) ? `<b style="color:var(--green)">${tpName(c.topic)}</b> · ` : ''}${esc(c.nick || '')} · ${hhmm(c.t)} 등록</p>` : '<p class="muted">학생 화면에서 등록하면 여기에 떠요.</p>'); }).join('');
   },
 };
 

@@ -6,7 +6,7 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261216">
+<link rel="stylesheet" href="style.css?v=20261219">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
@@ -107,7 +107,7 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261216"></script>
+<script src="common.js?v=20261219"></script>
 <script>
 (async function () {
 'use strict';
@@ -171,7 +171,7 @@ function nameScreen() {
   if (!ui.team) ui.team = p.team || '';
   $('meBox').innerHTML = '';
   app.innerHTML = `<h2 class="t disp">${p.nick ? '모둠 바꾸기' : '스타트업 입사하기'}</h2><p class="lead">진짜 이름 말고 닉네임을 써요. 우리 모둠을 골라요.</p>
-    <div class="card"><div class="field2"><label for="nick">닉네임</label><input type="text" id="nick" data-keep maxlength="10" placeholder="예) 전기절약왕" value="${esc(p.nick || '')}"></div>
+    <div class="card"><div class="field2"><label for="nick">닉네임</label><input type="text" id="nick" data-keep maxlength="10" placeholder="예) 지구지킴이" value="${esc(p.nick || '')}"></div>
     <div class="lbl">우리 모둠</div><div class="zones" id="tsel">${teamList(data).map((t) => `<button type="button" data-t="${t.id}" aria-pressed="${t.id === ui.team}"><span class="dot" style="background:${tColor(data, t.id)}"></span> ${esc(t.name)}</button>`).join('')}</div>
     <p class="msg" id="nmsg"></p><button type="button" id="ok" class="pri big" style="width:100%;margin-top:10px">시작!</button>
     ${p.nick ? '<button type="button" id="cancel" class="ghost" style="width:100%;margin-top:8px">취소</button>' : ''}</div>`;
@@ -228,6 +228,24 @@ function inp(sec, f, label, o = {}) {
   return `<div class="field2"><label for="${id}">${label}</label>${tag}${o.help ? `<small>${o.help}</small>` : ''}</div>`;
 }
 function chipsF(sec, f, opts, one) { const sel = arr(cur(sec)[f]); return `<div class="chips" data-chips="${f}" data-sec="${sec}"${one ? ' data-one' : ''}>${opts.map((o) => `<button type="button" data-v="${esc(o)}" aria-pressed="${sel.includes(o)}">${esc(o)}</button>`).join('')}</div>`; }
+// 친환경 주제 고르기: 다른 모둠이 고른 주제를 보여 주고, 고른 주제의 문제 예시를 줘요
+const topicOf = (k) => C.TOPICS.find((x) => x[0] === k);
+function topicBox(sel) {
+  const co = data.company || {}, me = myTeam(), tp = topicOf(sel);
+  const took = (k) => teamList(data).filter((x) => x.id !== me && (co[x.id] || {}).topic === k).length;
+  return `<div class="lbl">어떤 친환경 주제인가요? (다른 모둠이 안 고른 주제면 더 좋아요)</div><div class="zones" data-topic>${C.TOPICS.map(([k, ic, n]) => `<button type="button" data-tp="${k}" aria-pressed="${sel === k}">${ic} ${n}${took(k) ? `<br><small>${took(k)}모둠이 골랐어요</small>` : ''}</button>`).join('')}</div>
+    ${tp ? `<div class="lbl">이런 문제는 어때요? 누르면 아래 칸에 들어가요</div><div class="chips" data-ideas>${tp[3].map((v) => `<button type="button" data-idea="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : ''}`;
+}
+function topicTip(k) { const tp = topicOf(k); return tp ? `<p class="muted small" style="margin:8px 0 0">${tp[1]} <b>${tp[2]} 힌트:</b> ${esc(tp[4])}. 다른 방법도 좋아요!</p>` : ''; }
+app.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-tp]'), b = e.target.closest('[data-idea]');
+  if (!a && !b) return;
+  // 쓰던 글은 그대로 두고 주제(또는 문제)만 바꿈
+  app.querySelectorAll('[data-sec="company"][data-f]').forEach((el) => edit('company', el.dataset.f, el.value));
+  if (a) edit('company', 'topic', a.dataset.tp);
+  else { edit('company', 'problem', b.dataset.idea); const el = $('f_company_problem'); if (el) el.value = b.dataset.idea; }
+  render();
+});
 function whoSaved(sec) { const s = saved(sec); return s && s.nick ? `${esc(s.nick)}님이 ${hhmm(s.t)}에 모둠 기획서에 저장했어요.` : '아직 저장하지 않았어요. 모둠 친구 누구나 이어서 쓸 수 있어요.'; }
 function saveBar(sec, label) { return `<div class="savebar">${msgHtml()}<button type="button" class="pri big" style="width:100%" data-save="${sec}">${label}</button><p class="note">${ui.dr[sec] ? '<b style="color:var(--red)">아직 저장하지 않은 내용이 있어요.</b> ' : ''}${whoSaved(sec)}</p></div>`; }
 
@@ -241,9 +259,10 @@ function docView(sec, phaseLed) {
     const c = cur('company');
     const ms = mates(t), lines = D.companyScript(c);
     body.innerHTML = `<h2 class="t disp">우리 회사를 소개합니다!</h2><p class="lead">모둠이 함께 정한 내용을 적어요. 저장하면 현황판의 모둠 이름이 회사 이름으로 바뀌어요.</p>
-      <div class="card">${inp('company', 'name', '우리 기업의 이름은?', { max: 14, ph: '예) 반짝반짝 에너지' })}
-      ${inp('company', 'problem', '우리 기업이 해결할 문제는?', { max: 40, ph: '예) 어두운 골목길', help: '"○○ 문제를 해결하려고 합니다"의 ○○ 자리에 들어가요.' })}
-      ${inp('company', 'future', '해결하면 세상은 어떻게 좋아질까?', { max: 60, ph: '예) 밤에도 마음 놓고 걸을 수 있게', def: c.intro || '', help: '"세상은 ○○ 좋아집니다"의 ○○ 자리에 들어가요.' })}</div>
+      <div class="card">${inp('company', 'name', '우리 기업의 이름은?', { max: 14, ph: '예) 초록발자국' })}
+      ${topicBox(c.topic)}
+      ${inp('company', 'problem', '우리 기업이 해결할 문제는?', { max: 40, ph: '예) 자꾸 넘치는 분리수거함', help: '"○○ 문제를 해결하려고 합니다"의 ○○ 자리에 들어가요.' })}
+      ${inp('company', 'future', '해결하면 세상은 어떻게 좋아질까?', { max: 60, ph: '예) 쓰레기 없는 깨끗한 골목이 늘어나서', def: c.intro || '', help: '"세상은 ○○ 좋아집니다"의 ○○ 자리에 들어가요.' })}</div>
       ${c.name || c.problem ? `<div class="lbl" style="margin-top:18px">발표 화면 미리보기 (입력을 마치면 바뀌어요)</div><div class="s14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
       <div class="card" style="margin-top:12px"><h3>1분 회사 소개 대본</h3><ol class="script">${lines.map((l, i) => `<li>${ms.length ? `<span class="who">${esc(ms[i % ms.length].nick)}</span>` : ''}${esc(l)}</li>`).join('')}</ol>
       <p class="muted small" style="margin:8px 0 0">이름이 붙은 문장을 나눠서 읽어요. 약 ${D.seconds(lines.join(''))}초</p></div>` : ''}
@@ -252,17 +271,18 @@ function docView(sec, phaseLed) {
     const c = saved('company') || {}, p = cur('plan');
     body.innerHTML = `<h2 class="t disp">발명품 기획서</h2><p class="lead">마을 문제 + 적절한 센서 = 발명품! 모둠이 의논해서 함께 채워요.</p>
       <div class="card"><span class="part">4차시 · 아이디어 선언</span>
-      ${inp('plan', 'problem', '해결할 마을 문제', { max: 40, def: c.problem || '', ph: '예) 밤에 걷기 무서운 어두운 골목길' })}
+      ${inp('plan', 'problem', '해결할 마을 문제', { max: 40, def: c.problem || '', ph: '예) 자꾸 넘치는 분리수거함' })}
+      ${topicTip(c.topic)}
       <div class="lbl">활용할 센서 (감지 · 입력)</div>${chipsF('plan', 'sensors', C.SENSORS)}
       <div class="lbl">출력</div>${chipsF('plan', 'outputs', C.OUTPUTS)}
-      ${inp('plan', 'name', '발명품 이름', { max: 20, ph: '예) 스마트 가로등' })}
-      ${inp('plan', 'how', '어떻게 작동하나요?', { area: true, max: 150, cls: 'short', ph: '예) 어두울 때 사람이 지나가면 자동으로 불이 켜져요.' })}
+      ${inp('plan', 'name', '발명품 이름', { max: 20, ph: '예) 꽉 찼어요 알림통' })}
+      ${inp('plan', 'how', '어떻게 작동하나요?', { area: true, max: 150, cls: 'short', ph: '예) 쓰레기가 가득 차면 화면에 표시하고 소리로 알려요.' })}
       <div class="lbl">우리 모둠 선언문 (릴레이 선언 때 읽어요)</div><p class="declare">"${esc(D.declare(p))}"</p>
       <span class="part">${sess(data) === 8 ? 6 : 5}차시 · 제미나이와 협업</span>
       <div class="lbl">① 이 질문을 복사해서 제미나이에게 물어봐요</div>
       <div class="prompt"><span id="gemText">${esc(D.gemini(c, p))}</span><div class="tg"><span>역할 알려 주기 = 페르소나</span><span>개수 정해 주기 = 2가지만</span></div>
       <button type="button" class="sm" id="gemCopy" style="margin-top:8px">질문 복사</button></div>
-      ${inp('plan', 'gemAnswer', '② 제미나이가 추천한 센서와 이유', { area: true, max: 300, ph: '예) 빛 센서: 어두워지는 것을 알 수 있어요. / PIR 센서: 사람이 지나가는 것을 알 수 있어요.' })}
+      ${inp('plan', 'gemAnswer', '② 제미나이가 추천한 센서와 이유', { area: true, max: 300, ph: '예) 초음파 센서: 쓰레기까지의 거리를 재서 가득 찬 것을 알 수 있어요.' })}
       <div class="lbl">③ 최종 결정한 핵심 센서</div>${chipsF('plan', 'final', C.SENSORS)}
       ${inp('plan', 'why', '④ 이 센서로 정한 이유', { area: true, max: 150, cls: 'short', ph: 'AI 추천을 그대로 믿지 않고, 실제로 해 보고 정했나요?' })}</div>
       ${saveBar('plan', '발명품 기획서 저장')}`;
@@ -355,7 +375,7 @@ async function saveSec(sec) {
   app.querySelectorAll(`[data-sec="${sec}"][data-f]`).forEach((el) => { v[el.dataset.f] = el.value; });
   const tx = (k, n) => String(v[k] || '').trim().slice(0, n);
   if (sec === 'company') {
-    const o = { name: tx('name', 14), problem: tx('problem', 40), future: tx('future', 60), nick, t: now };
+    const o = { name: tx('name', 14), problem: tx('problem', 40), future: tx('future', 60), topic: topicOf(v.topic) ? v.topic : '', nick, t: now };
     if (!o.name || !o.problem) { say('회사 이름과 해결할 문제를 적어 주세요'); return render(); }
     await DB.update(`rooms/${room}`, { [`company/${t}`]: o, [`teams/${t}/name`]: o.name });
   } else if (sec === 'plan') {
@@ -419,25 +439,29 @@ const VIEWS = {
     const d = data.detect || {}, t = myTeam();
     const mine = list(data.detectItems).filter((x) => x.team === t).sort((a, b) => num(b.t, 0) - num(a.t, 0));
     const cnt = mine.filter((x) => !x.dup).length;
-    const myList = `<div class="card" style="margin-top:14px"><h3>우리 모둠 증거 ${cnt}개</h3><ul class="evs">${mine.map((x) => `<li class="${x.dup ? 'dup' : ''}"><small>${esc((C.ZONES.find((z) => z[0] === x.zone) || ['', ''])[1])} · ${esc(x.when)}${x.dup ? ' · 중복 처리' : ''}${x.star ? ' · ★ 기발한 증거' : ''}</small><div><b>${esc(x.where)}</b> ${esc(x.what)}</div></li>`).join('') || '<li class="muted">아직 없어요.</li>'}</ul></div>`;
-    if (!d.open) { app.innerHTML = `<div class="wait"><div class="ic">🔍</div><h2 class="t disp">에너지 낭비 탐정단</h2><p class="lead">선생님이 '증거 접수'를 열면 시작해요. 지금 교실을 둘러보며 낭비되는 것을 찾아 두세요!</p></div>${myList}`; return; }
-    app.innerHTML = `<h2 class="t disp">낭비 현장 증거 제출</h2><p class="lead">사진 대신 "어디서 · 무엇이 · 언제"를 적으면 증거로 인정! 많이 찾은 모둠이 +1천만.</p>
-      <div class="card"><div class="lbl">어느 구역?</div><div class="zones" id="zsel">${C.ZONES.map(([z, n]) => `<button type="button" data-z="${z}" aria-pressed="${ui.zone === z}">${n}</button>`).join('')}</div>
-      <div class="field2"><label for="dWhere">어디서</label><input type="text" id="dWhere" data-keep maxlength="30" placeholder="예) 3층 과학실"></div>
-      <div class="field2"><label for="dWhat">무엇이 낭비되나요</label><input type="text" id="dWhat" data-keep maxlength="60" placeholder="예) 아무도 없는데 불이 다 켜져 있음"></div>
+    const got = new Set(mine.filter((x) => !x.dup && topicOf(x.topic)).map((x) => x.topic));
+    const myList = `<div class="card" style="margin-top:14px"><h3>우리 모둠 증거 ${cnt}개 · 주제 ${got.size} / ${C.TOPICS.length}</h3><ul class="evs">${mine.map((x) => `<li class="${x.dup ? 'dup' : ''}"><small>${topicOf(x.topic) ? topicOf(x.topic)[1] + ' ' + topicOf(x.topic)[2] + ' · ' : ''}${esc((C.ZONES.find((z) => z[0] === x.zone) || ['', ''])[1])} · ${esc(x.when)}${x.dup ? ' · 중복 처리' : ''}${x.star ? ' · ★ 기발한 증거' : ''}</small><div><b>${esc(x.where)}</b> ${esc(x.what)}</div></li>`).join('') || '<li class="muted">아직 없어요.</li>'}</ul></div>`;
+    if (!d.open) { app.innerHTML = `<div class="wait"><div class="ic">🔍</div><h2 class="t disp">환경 문제 탐정단</h2><p class="lead">선생님이 '증거 접수'를 열면 시작해요. 지금 교실과 우리 마을을 떠올리며 환경 문제를 찾아 두세요! 쓰레기, 물, 동물, 소음… 무엇이든 좋아요.</p></div>${myList}`; return; }
+    app.innerHTML = `<h2 class="t disp">환경 문제 증거 제출</h2><p class="lead">사진 대신 "어디서 · 무엇이 · 언제"를 적으면 증거로 인정! 가장 많이 찾은 모둠과 가장 <b>다양한 주제</b>를 찾은 모둠이 각각 +1천만!</p>
+      <div class="card"><div class="lbl" style="margin-top:0">어떤 주제? (✓는 우리 모둠이 이미 찾은 주제)</div><div class="zones" id="tsel">${C.TOPICS.map(([k, ic, n]) => `<button type="button" data-k="${k}" aria-pressed="${ui.topic === k}">${ic} ${n}${got.has(k) ? ' ✓' : ''}</button>`).join('')}</div>
+      <div class="lbl">어느 구역?</div><div class="zones" id="zsel">${C.ZONES.map(([z, n]) => `<button type="button" data-z="${z}" aria-pressed="${ui.zone === z}">${n}</button>`).join('')}</div>
+      <div class="field2"><label for="dWhere">어디서</label><input type="text" id="dWhere" data-keep maxlength="30" placeholder="예) 정문 앞 분리수거함"></div>
+      <div class="field2"><label for="dWhat">무엇이 문제인가요</label><input type="text" id="dWhat" data-keep maxlength="60" placeholder="${esc(topicOf(ui.topic) ? '예) ' + topicOf(ui.topic)[3][0] : '예) 음료가 남은 컵이 종이와 섞여 있음')}"></div>
       <div class="lbl">언제</div><div class="chips" id="wsel">${C.WHENS.map((w) => `<button type="button" data-w="${w}" aria-pressed="${ui.when === w}">${w}</button>`).join('')}</div>
       ${msgHtml()}<button type="button" id="dSend" class="pri big" style="width:100%;margin-top:14px">증거 제출</button></div>${myList}`;
+    $('tsel').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { ui.topic = b.dataset.k; render(); } };
     $('zsel').onclick = (e) => { const b = e.target.closest('[data-z]'); if (b) { ui.zone = b.dataset.z; render(); } };
     $('wsel').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) { ui.when = b.dataset.w; render(); } };
     $('dSend').onclick = async () => {
       const where = $('dWhere').value.trim().slice(0, 30), what = $('dWhat').value.trim().slice(0, 60);
+      if (!topicOf(ui.topic)) { say('어떤 주제인지 골라 주세요'); return render(); }
       if (!ui.zone) { say('구역을 골라 주세요'); return render(); }
       if (!where || !what) { say('어디서, 무엇이를 모두 적어 주세요'); return render(); }
       if (!ui.when) { say('언제인지 골라 주세요'); return render(); }
       $('dSend').disabled = true;
-      await DB.push(P('detectItems'), { team: t, cid, nick: meP().nick, zone: ui.zone, where, what, when: ui.when, t: Date.now() });
-      delete ui.vals.dWhere; delete ui.vals.dWhat; ui.when = '';
-      say('증거 제출 완료! 다른 증거도 찾아볼까요?', true); toast('증거 제출 완료!');
+      await DB.push(P('detectItems'), { team: t, cid, nick: meP().nick, topic: ui.topic, zone: ui.zone, where, what, when: ui.when, t: Date.now() });
+      delete ui.vals.dWhere; delete ui.vals.dWhat; ui.when = ''; ui.topic = '';
+      say('증거 제출 완료! 다른 주제도 찾아볼까요?', true); toast('증거 제출 완료!');
       $('dWhere').value = ''; $('dWhat').value = ''; render();
     };
   },

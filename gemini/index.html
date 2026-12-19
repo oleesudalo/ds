@@ -39,14 +39,14 @@ dialog{border:0;border-radius:20px;padding:24px;text-align:center;max-width:94vw
 dialog::backdrop{background:#0F3B2Ecc}
 #qr{width:min(70vh,78vw);margin:0 auto 14px}#qr svg,#qr img,#qr canvas{display:block;width:100%;height:auto}
 dialog button{background:var(--deep);color:#fff}
-.warn{background:#FDE8E4;color:#9B1C0C;border:2px solid #D9432B;border-radius:14px;padding:14px 16px;margin:0 0 24px;font-weight:700}.warn b{display:block;font-weight:800}
+.warn{background:#FDE8E4;color:#9B1C0C;border:2px solid #D9432B;border-radius:14px;padding:14px 16px;margin:0 0 24px;font-weight:700}.warn b{display:block;font-weight:800}.warn .rec{color:#D40000;margin-top:8px;font-size:18px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header><div class="in"><h1>제미나이 아이디 빌려 쓰기</h1><button type="button" id="qrBtn" hidden>QR 크게</button></div></header>
 <main class="in">
-  <p class="warn">이 아이디는 수업용으로 사용됩니다. <b>절대 개인적으로 사용할 수 없습니다.</b></p>
+  <p class="warn">이 아이디는 수업용으로 사용됩니다. <b>절대 개인적으로 사용할 수 없습니다.</b><b class="rec">이 아이디로 접속 후 방문하는 모든 웹페이지는 기록됩니다.</b></p>
   <p id="msg">불러오는 중이에요.</p>
   <div id="app" hidden>
     <section><h2>1. 아이디 하나를 골라 복사</h2><ul id="ids"></ul></section>

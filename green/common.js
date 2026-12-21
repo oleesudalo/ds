@@ -433,9 +433,9 @@
     const none = '<p class="muted">아직 저장하지 않았어요.</p>';
     const tags = (a) => (a && a.length ? `<div class="tagrow">${a.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '<span class="muted">-</span>');
     const sl = D.lines(s), is8 = sess(d) === 8, e = ((d.radios || {})[id]) || null, g = ((d.debugs || {})[id]) || null;
-    const extra = is8 ? `
-      <section class="docsec"><h4>무선 알림 설계 ${who(e)}</h4>${e ? radioHtml(id, e) : none}</section>
-      <section class="docsec"><h4>디버깅 일지 ${who(g)}</h4>${g ? debugHtml(g) : none}</section>` : '';
+    const extra = `
+      <section class="docsec"><h4>무선 알림 설계 ${who(e)}</h4>${e ? radioHtml(id, e) : none}</section>${is8 ? `
+      <section class="docsec"><h4>디버깅 일지 ${who(g)}</h4>${g ? debugHtml(g) : none}</section>` : ''}`;
     return `
       <section class="docsec"><h4>① 회사 소개 ${who(c)}</h4>${c ? `<div class="s14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
         <div class="lbl">회사 소개 대본</div><ol class="script">${D.companyScript(c).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : none}</section>

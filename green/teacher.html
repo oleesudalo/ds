@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261219b">
+<link rel="stylesheet" href="style.css?v=20261221">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -329,7 +329,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261219b"></script>
+<script src="common.js?v=20261221"></script>
 <script>
 (async function () {
 'use strict';
@@ -346,7 +346,7 @@ const WHYS = ['미션 성공', '심화 미션', '디버깅 성공', '협동·발
 const AMTS = [-10, -5, 5, 10, 20, 30, 50];
 const DIE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 // [탭 id, 이름, 학생 화면]
-const TABS6 = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·5차시 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['expo', '6차시 박람회 준비', 'expo'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
+const TABS6 = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['radio', '4차시 라디오', 'radio'], ['quiz', '5차시 센서 퀴즈', 'quiz'], ['plan', '5차시 기획서', 'plan'], ['bug', '5차시 AI 버그', 'bug'], ['expo', '6차시 박람회 준비', 'expo'], ['pitch', '6차시 피칭', ''], ['fund', '6차시 펀딩·시상', 'fund']];
 // 8차시 수업 반에서 보이는 탭
 const TABS8 = [['join', '접속', 'join'], ['board', '현황판', ''], ['detect', '1차시 탐정단', 'detect'], ['company', '1차시 회사 소개', 'company'], ['boar', '4차시 멧돼지', ''], ['quiz', '4차시 센서 퀴즈', 'quiz'], ['plan', '4·6차시 기획서', 'plan'], ['radio', '5차시 라디오', 'radio'], ['bug', '5차시 AI 버그', 'bug'], ['debug', '6차시 디버깅', 'debug'], ['expo', '7차시 브랜딩', 'expo'], ['gallery', '8차시 갤러리', 'gallery'], ['pitch', '8차시 피칭', ''], ['fund', '8차시 펀딩·시상', 'fund']];
 let mediaAll = {}, mediaUnsub = null, teamView = null;
@@ -365,7 +365,7 @@ if (!TABS8.some((t) => t[0] === tab)) tab = 'join';
 const R = () => `rooms/${room}`;
 const P = (p) => `rooms/${room}/${p}`;
 // 활동 탭이면 그 탭의 차시로 자동 기록. 현황판·접속 화면에서는 마지막으로 연 활동의 차시(현황판에서 바꿀 수 있음)
-const TAB_S = { detect: 1, company: 1, boar: 4, quiz: 4, plan: 5, bug: 5, expo: 6, pitch: 6, fund: 6 };
+const TAB_S = { detect: 1, company: 1, boar: 4, radio: 4, quiz: 5, plan: 5, bug: 5, expo: 6, pitch: 6, fund: 6 };
 const TAB_S8 = { detect: 1, company: 1, boar: 4, quiz: 4, radio: 5, bug: 5, debug: 6, expo: 7, gallery: 8, pitch: 8, fund: 8 };
 const boardSes = () => Math.min(sess(data), Math.max(1, num(data.session, 1)));
 // 8차시 수업의 기획서는 4차시와 6차시에 두 번 써요: 5차시 활동을 지났으면 6차시로 기록
@@ -447,7 +447,7 @@ function render() {
   $('roomChip').innerHTML = `방 <b class="disp" style="font-size:20px">${esc(room)}</b> · ${esc((data.meta || {}).name || '')} · ${sess(data)}차시 수업 · 학생 ${players().length}명 · ${mode === 'demo' ? '체험 모드' : '실시간 연결'}`;
   $('undo').disabled = !logList(data).length;
   const act = (data.phase || {}).act;
-  document.body.classList.toggle('s8', is8());
+  document.body.classList.add('s8');
   $('nav').innerHTML = TABS().map(([id, name, a]) => `<button type="button" data-tab="${id}" aria-current="${id === tab}" class="${a && a === act ? 'live' : ''}">${name}${a && a !== 'join' ? '<span class="stu">학생</span>' : ''}</button>`).join('');
   fitNav();
   if (built !== tab) { V[tab].build(); built = tab; }
@@ -524,7 +524,7 @@ function drawTeam() {
   } else body = teamDocHtml(data, id, mediaAll[id]);
   const memo = { company: ['회사 소개 발표', '회사 등록'], full: ['기획서 발표', '기획서 완성'], radio: ['무선 알림 설계 발표', '무선 알림 설계'], debug: ['디버깅 일지 발표', '끝까지 디버깅 성공'] }[mode], okWhy = mode === 'debug' ? '디버깅 성공' : '미션 성공';
   $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>
-    <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button>${is8() ? `<button type="button" data-mode="radio" aria-pressed="${mode === 'radio'}">무선 알림</button><button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
+    <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button><button type="button" data-mode="radio" aria-pressed="${mode === 'radio'}">무선 알림</button>${is8() ? `<button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
     ${body}
     <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${memo[0]}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="${okWhy}" data-memo="${memo[1]}">${okWhy} +1천만</button></div>`;
 }
@@ -542,7 +542,7 @@ V.join = {
     main.innerHTML = `<div class="card"><div class="joinbox"><div class="qr">${qr}</div>
       <div><div class="muted" style="font-weight:700">학생 노트북·휴대폰으로 QR을 찍거나 주소에 들어와 방 번호를 넣어요</div>
       <div class="code disp">${esc(room)}</div><div class="url">${esc(url)}</div>
-      <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠을 고르고, 모둠에서 👑 팀장 1명과 💻 코딩 2명을 정해요. 위쪽 탭 중 ${is8() ? '<b style="color:var(--green)">●</b>' : '<span class="pill">학생</span>'} 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
+      <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠을 고르고, 모둠에서 👑 팀장 1명과 💻 코딩 2명을 정해요. 위쪽 탭 중 <b style="color:var(--green)">●</b> 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
       <div class="card"><h3 id="jCount"></h3><div class="tgrid" id="jTeams"></div><p class="muted small" style="margin:10px 0 0">역할 이름을 누르면 그 자리를 비울 수 있어요. 잘못 골랐을 때 써요.</p></div>`;
     $('jTeams').onclick = (e) => { const b = e.target.closest('[data-role]'); if (b && confirm(`${b.dataset.who} 자리를 비울까요?`)) DB.remove(P('roles/' + b.dataset.role)); };
   },
@@ -718,7 +718,7 @@ V.company = {
 /* ---------- 4·5차시 발명품 기획서 ---------- */
 V.plan = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">발명품 기획서</h2><p>4차시: 센서 · 발명품 · 선언문을 저장해요 (릴레이 선언 때 카드를 크게 띄워요). ${is8() ? 6 : 5}차시: 제미나이 추천과 최종 센서를 이어서 적어요.</p></div><span class="pill" id="plCnt"></span></div><div class="pgrid" id="plGrid"></div>`;
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">발명품 기획서</h2><p>${is8() ? '4차시: 센서' : '먼저 센서'} · 발명품 · 선언문을 저장해요 (릴레이 선언 때 카드를 크게 띄워요). ${is8() ? '6차시:' : '그다음'} 제미나이 추천과 최종 센서를 이어서 적어요.</p></div><span class="pill" id="plCnt"></span></div><div class="pgrid" id="plGrid"></div>`;
     $('plGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'full'); };
   },
   update() {

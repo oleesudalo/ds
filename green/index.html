@@ -6,7 +6,7 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261219b">
+<link rel="stylesheet" href="style.css?v=20261221">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
@@ -114,7 +114,7 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261219b"></script>
+<script src="common.js?v=20261221"></script>
 <script>
 (async function () {
 'use strict';
@@ -229,7 +229,7 @@ function nameScreen() {
 // 선생님이 이 활동을 켜면 기획서의 해당 칸이 바로 열려요
 const DOC_ACT = { company: 'company', plan: 'plan', radio: 'radio', debug: 'debug', expo: 'script' };
 // 셋째 칸이 8이면 8차시 수업 반에만 보여요
-const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['radio', '📡 무선 알림', 8], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터'], ['all', '전체 보기']];
+const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['radio', '📡 무선 알림'], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터'], ['all', '전체 보기']];
 function render() {
   pending = false;
   if (!data) return;
@@ -310,7 +310,7 @@ function docView(sec, phaseLed) {
   } else if (sec === 'plan') {
     const c = saved('company') || {}, p = cur('plan');
     body.innerHTML = `<h2 class="t disp">발명품 기획서</h2><p class="lead">마을 문제 + 적절한 센서 = 발명품! 모둠이 의논해서 함께 채워요.</p>
-      <div class="card"><span class="part">4차시 · 아이디어 선언</span>
+      <div class="card"><span class="part">${sess(data) === 8 ? 4 : 5}차시 · 아이디어 선언</span>
       ${inp('plan', 'problem', '해결할 마을 문제', { max: 40, def: c.problem || '', ph: '예) 자꾸 넘치는 분리수거함' })}
       ${topicTip(c.topic)}
       <div class="lbl">활용할 센서 (감지 · 입력)</div>${chipsF('plan', 'sensors', C.SENSORS)}

@@ -70,6 +70,9 @@ h1 span{display:inline-block;background:var(--ink);color:var(--bg);padding:2px 1
 #qr{width:min(70vh,78vw);margin-bottom:14px}#qr svg{display:block;width:100%;height:auto}#qrClose{width:100%;cursor:pointer}
 
 /* 복사 완료 창 */
+.pick{font-family:"Do Hyeon",sans-serif;font-size:20px;margin:0 0 10px}
+.gos{display:grid;gap:10px}.gos .go{justify-content:flex-start;padding:0 18px}
+.gos .go b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-ink);color:var(--accent);font-weight:400;font-size:20px}
 .overlay{position:fixed;inset:0;background:color-mix(in srgb,#000 55%,transparent);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
 .overlay.show{display:flex}
 .dialog{position:relative;background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:30px 24px 20px;width:100%;max-width:400px;text-align:center;box-shadow:8px 8px 0 var(--accent)}
@@ -106,7 +109,7 @@ h1 span{display:inline-block;background:var(--ink);color:var(--bg);padding:2px 1
     <ol class="steps">
       <li><b>1</b>내 이름 찾기</li>
       <li><b>2</b>코드 누르기</li>
-      <li><b>3</b>설문하러 가서 붙여넣기</li>
+      <li><b>3</b>설문 골라서 붙여넣기</li>
     </ol>
   </div>
 
@@ -125,7 +128,12 @@ h1 span{display:inline-block;background:var(--ink);color:var(--bg);padding:2px 1
     <p class="dname" id="dName"></p>
     <p class="dcode" id="dCode"></p>
     <p class="tip">설문 사이트의 코드 입력칸에<br><b>붙여넣기</b> 하세요 (Ctrl+V · 길게 눌러 붙여넣기)</p>
-    <a class="go" id="go" href="https://newsac.kosac.re.kr/public/survey" target="_blank" rel="noopener">설문하러 가기 →</a>
+    <p class="pick">어느 설문으로 갈까요?</p>
+    <div class="gos" id="gos">
+      <a class="go" href="https://form.kosac.re.kr/v/4MyHDskwLX0s2i9sVZXJ" target="_blank" rel="noopener"><b>1</b>설문 1 →</a>
+      <a class="go" href="https://form.kosac.re.kr/v/VKRAGo5FUJNbbgHH26tI" target="_blank" rel="noopener"><b>2</b>설문 2 →</a>
+      <a class="go" href="https://newsac.kosac.re.kr/public/survey" target="_blank" rel="noopener"><b>3</b>설문 3 →</a>
+    </div>
     <button class="close" id="close" type="button">닫기</button>
   </div>
 </div>
@@ -193,13 +201,13 @@ async function copyCode(n, name, code) {
   document.getElementById("dCode").textContent = code;
   overlay.classList.remove("show"); void overlay.offsetWidth;
   overlay.classList.add("show");
-  document.getElementById("go").focus();
+  document.querySelector("#gos .go").focus();
   render(search.value);
 }
 
 const hide = () => overlay.classList.remove("show");
 document.getElementById("close").addEventListener("click", hide);
-document.getElementById("go").addEventListener("click", hide);
+document.getElementById("gos").addEventListener("click", e => { if (e.target.closest(".go")) hide(); });
 overlay.addEventListener("click", e => { if (e.target === overlay) hide(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
 search.addEventListener("input", () => { if (students.length) render(search.value); });

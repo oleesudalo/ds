@@ -69,6 +69,13 @@ h1 span{display:inline-block;background:var(--ink);color:var(--bg);padding:2px 1
 #qrDlg{border:2px solid var(--line);border-radius:20px;padding:20px;background:#fff;max-width:94vw}#qrDlg::backdrop{background:#000a}
 #qr{width:min(70vh,78vw);margin-bottom:14px}#qr svg{display:block;width:100%;height:auto}#qrClose{width:100%;cursor:pointer}
 
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:0 0 18px}
+.links a{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-family:"Do Hyeon",sans-serif;font-size:20px;border:2px solid var(--line);border-radius:14px;box-shadow:4px 4px 0 var(--line);transition:transform .12s ease,box-shadow .12s ease}
+.links a::after{content:"→";margin-left:auto}
+.links a:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--line)}
+.links a:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.links a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.links b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent-ink);color:var(--accent);font-weight:400;font-size:18px}
 /* 복사 완료 창 */
 .pick{font-family:"Do Hyeon",sans-serif;font-size:20px;margin:0 0 10px}
 .gos{display:grid;gap:10px}.gos .go{justify-content:flex-start;padding:0 18px}
@@ -113,6 +120,11 @@ h1 span{display:inline-block;background:var(--ink);color:var(--bg);padding:2px 1
     </ol>
   </div>
 
+  <nav class="links" aria-label="설문 바로 가기">
+    <a href="https://form.kosac.re.kr/v/4MyHDskwLX0s2i9sVZXJ" target="_blank" rel="noopener"><b>1</b>사전 역량 조사</a>
+    <a href="https://form.kosac.re.kr/v/VKRAGo5FUJNbbgHH26tI" target="_blank" rel="noopener"><b>2</b>사후 역량 조사</a>
+    <a href="https://newsac.kosac.re.kr/public/survey" target="_blank" rel="noopener"><b>3</b>사전/사후 만족도 조사</a>
+  </nav>
   <div class="searchbox">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
     <input class="search" id="search" type="search" placeholder="이름이나 번호로 찾기 (예: 김, 12)" autocomplete="off" aria-label="이름이나 번호로 찾기">

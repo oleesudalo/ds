@@ -6,12 +6,13 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261222">
+<link rel="stylesheet" href="style.css?v=20261222b">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
 .top .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
 .top .brand{font-size:19px;flex:1 1 auto}
+.nicks{display:flex;flex-wrap:wrap;gap:8px}.nicks button{min-height:44px;padding:0 14px;font-weight:700}
 .me{display:flex;align-items:center;gap:6px;background:#ffffff1a;border-radius:999px;padding:4px 6px 4px 12px;font-weight:700;font-size:14px}
 .me button{min-height:32px;font-size:13px;background:#ffffff26;color:#fff;border-radius:999px}
 #docBtn{min-height:40px;background:var(--sun);color:var(--deep);border-radius:999px;font-size:15px}
@@ -114,7 +115,7 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261222"></script>
+<script src="common.js?v=20261222b"></script>
 <script>
 (async function () {
 'use strict';
@@ -178,14 +179,15 @@ const isMe = () => { try { return sessionStorage.getItem('greenMe') === okKey();
 const setMe = () => { try { sessionStorage.setItem('greenMe', okKey()); } catch (e) { /* */ } };
 const nickKey = (s) => String(s || '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
 // 이 반에서 같은 닉네임을 쓰는 다른 학생 기록 (나간 학생 포함)
-function sameNick(nick) {
-  const k = nickKey(nick), ps = data.players || {};
-  return [...list(ps), ...list(data.left).filter((p) => !ps[p.id]).map((p) => ({ ...p, out: true }))].filter((p) => p.id !== cid && nickKey(p.nick) === k);
+function others() {
+  const ps = data.players || {};
+  return [...list(ps), ...list(data.left).filter((p) => !ps[p.id]).map((p) => ({ ...p, out: true }))].filter((p) => p.id !== cid && nickKey(p.nick));
 }
+const sameNick = (nick) => others().filter((p) => nickKey(p.nick) === nickKey(nick));
 const roleOf = (p) => roles(data, p.team).find((r) => (p.out ? r.k === p.role : r.cid === p.id));
 const whoLine = (p) => { const r = roleOf(p); return `${teamList(data).some((t) => t.id === p.team) ? esc(tName(data, p.team)) : '모둠 없음'}${r ? ` · ${r.ic} ${r.n}` : ''}`; };
 async function resume(id) {
-  const p = sameNick(ui.again).find((v) => v.id === id);
+  const p = others().find((v) => v.id === id);
   if (!p) { ui.again = ''; render(); return; }
   cid = setClientId(id); resetUi(); setMe();
   if (p.out) {
@@ -253,15 +255,24 @@ function roleScreen(waiting) {
   if ($('rgo')) $('rgo').onclick = () => { ui.role = false; window.scrollTo(0, 0); render(); };
 }
 
+// 닉네임 쓰는 화면 아래: 이 반에 들어온 적 있는 닉네임을 모둠별로 보여 주고, 누르면 바로 이어 하기
+function nickList() {
+  const ps = others().sort((a, b) => String(a.nick).localeCompare(String(b.nick), 'ko')), ts = teamList(data);
+  if (!ps.length) return '';
+  const row = (h, a) => (a.length ? `<div class="lbl">${h}</div><div class="nicks">${a.map((p) => { const r = roleOf(p); return `<button type="button" data-id="${esc(p.id)}">${r ? r.ic + ' ' : ''}${esc(p.nick)}</button>`; }).join('')}</div>` : '');
+  return `<div class="card" id="nickList" style="margin-top:12px"><h3>전에 들어온 적이 있나요?</h3><p class="muted small" style="margin:4px 0 0">내 닉네임을 누르면 바로 이어서 해요. 꼭 내 것만 눌러요.</p>
+    ${ts.map((t) => row(`<span class="dot" style="background:${tColor(data, t.id)}"></span> ${esc(t.name)}`, ps.filter((p) => p.team === t.id))).join('')}${row('모둠 없음', ps.filter((p) => !ts.some((t) => t.id === p.team)))}</div>`;
+}
 function nameScreen() {
   const p = meP() || {};
   if (!ui.team) ui.team = p.team || '';
   $('meBox').innerHTML = '';
-  app.innerHTML = `<h2 class="t disp">${p.nick ? '모둠 바꾸기' : '스타트업 입사하기'}</h2><p class="lead">진짜 이름 말고 닉네임을 써요. 우리 모둠을 골라요.${p.nick ? '' : '<br><b>전에 들어온 적이 있으면 그때 닉네임만 쓰고 시작!을 눌러요.</b> 다른 노트북이어도 이어져요.'}</p>
+  app.innerHTML = `<h2 class="t disp">${p.nick ? '모둠 바꾸기' : '스타트업 입사하기'}</h2><p class="lead">진짜 이름 말고 닉네임을 써요. 우리 모둠을 골라요.${!p.nick && others().length ? '<br><b>전에 들어온 적이 있으면 아래에서 내 닉네임을 눌러요.</b> 다른 노트북이어도 이어져요.' : ''}</p>
     <div class="card"><div class="field2"><label for="nick">닉네임</label><input type="text" id="nick" data-keep maxlength="10" placeholder="예) 지구지킴이" value="${esc(p.nick || '')}"></div>
     <div class="lbl">우리 모둠</div><div class="zones" id="tsel">${teamList(data).map((t) => `<button type="button" data-t="${t.id}" aria-pressed="${t.id === ui.team}"><span class="dot" style="background:${tColor(data, t.id)}"></span> ${esc(t.name)}</button>`).join('')}</div>
     <p class="msg" id="nmsg"></p><button type="button" id="ok" class="pri big" style="width:100%;margin-top:10px">시작!</button>
-    ${p.nick ? '<button type="button" id="cancel" class="ghost" style="width:100%;margin-top:8px">취소</button>' : ''}</div>`;
+    ${p.nick ? '<button type="button" id="cancel" class="ghost" style="width:100%;margin-top:8px">취소</button>' : ''}</div>${p.nick ? '' : nickList()}`;
+  if ($('nickList')) $('nickList').onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) resume(b.dataset.id); };
   $('tsel').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { ui.team = b.dataset.t; render(); } };
   $('ok').onclick = async () => {
     const nick = ($('nick').value || '').trim().slice(0, 10);

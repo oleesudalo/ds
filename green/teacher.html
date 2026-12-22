@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261222b">
+<link rel="stylesheet" href="style.css?v=20261222c">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -329,7 +329,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261222b"></script>
+<script src="common.js?v=20261222c"></script>
 <script>
 (async function () {
 'use strict';
@@ -827,16 +827,16 @@ function Timer(boxId, presets, onEnd) {
 let bG = null, bB = null;
 V.boar = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">멧돼지 잠입 챌린지</h2><p>1분 작전 → 30초 잠입. 경보가 울리면 경비 모둠, 못 울리면 멧돼지 모둠 +1천만.</p></div></div>
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">멧돼지 잠입 챌린지</h2><p>1분 작전 → 30초 잠입. 경보가 울리면 경비 모둠 +2천만, 못 울리면 멧돼지 모둠 +1천만.</p></div></div>
     <div class="c2"><div class="card timerbox" id="boarTimer"></div><div class="card">
       <div class="lbl">경비 모둠 (센서 설치)</div><div class="chips" id="bGuard"></div>
       <div class="lbl">멧돼지 모둠 (잠입)</div><div class="chips" id="bBoar"></div>
-      <div class="big2"><button type="button" class="alarm" id="bAlarm">경보 울림! 경비 성공</button><button type="button" class="pri" id="bSteal">가져감! 멧돼지 승리</button></div>
+      <div class="big2"><button type="button" class="alarm" id="bAlarm">경보 울림! 경비 성공 +2천만</button><button type="button" class="pri" id="bSteal">가져감! 멧돼지 승리 +1천만</button></div>
       <div class="lbl">라운드 기록</div><ul class="log" id="bLog"></ul></div></div>`;
     Timer('boarTimer', [[60, '1분 작전'], [30, '30초 잠입']], (l) => { if (l === '30초 잠입') toast('시간 끝! 경보가 울렸는지 판정하세요'); });
     $('bGuard').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) { bG = b.dataset.g; this.update(); } };
     $('bBoar').onclick = (e) => { const b = e.target.closest('[data-b]'); if (b) { bB = b.dataset.b; this.update(); } };
-    const win = (w) => { if (!(bG && bB && bG !== bB)) return; DB.set(P('boar/' + newKey()), { g: bG, b: bB, w, t: Date.now() }); if (w === 'g') beep(1200, 0.15, 4); add(w === 'g' ? bG : bB, 10, '미션 성공', w === 'g' ? '멧돼지 챌린지 경비 성공' : '멧돼지 챌린지 멧돼지 승리'); };
+    const win = (w) => { if (!(bG && bB && bG !== bB)) return; DB.set(P('boar/' + newKey()), { g: bG, b: bB, w, amt: w === 'g' ? 20 : 10, t: Date.now() }); if (w === 'g') beep(1200, 0.15, 4); add(w === 'g' ? bG : bB, w === 'g' ? 20 : 10, '미션 성공', w === 'g' ? '멧돼지 챌린지 경비 성공' : '멧돼지 챌린지 멧돼지 승리'); };
     $('bAlarm').onclick = () => win('g'); $('bSteal').onclick = () => win('b');
   },
   update() {
@@ -844,7 +844,7 @@ V.boar = {
     $('bGuard').innerHTML = chips(bG, 'data-g'); $('bBoar').innerHTML = chips(bB, 'data-b');
     const ok = bG && bB && bG !== bB; $('bAlarm').disabled = !ok; $('bSteal').disabled = !ok;
     const rs = list(data.boar).sort((a, b) => num(b.t, 0) - num(a.t, 0));
-    $('bLog').innerHTML = rs.length ? rs.map((r, i) => `<li><div><b>${rs.length - i}라운드</b> · ${r.w === 'g' ? '경비 성공' : '멧돼지 승리'}<small>경비 ${esc(tName(data, r.g))} · 멧돼지 ${esc(tName(data, r.b))}</small></div><span class="amt">+1천만</span><span>${esc(tName(data, r.w === 'g' ? r.g : r.b))}</span></li>`).join('') : '<li class="empty">두 모둠을 고르고 판정 버튼을 누르세요. 이긴 모둠에 +1천만이 자동으로 들어가요.</li>';
+    $('bLog').innerHTML = rs.length ? rs.map((r, i) => `<li><div><b>${rs.length - i}라운드</b> · ${r.w === 'g' ? '경비 성공' : '멧돼지 승리'}<small>경비 ${esc(tName(data, r.g))} · 멧돼지 ${esc(tName(data, r.b))}</small></div><span class="amt">${num(r.amt, 10) === 20 ? '+2천만' : '+1천만'}</span><span>${esc(tName(data, r.w === 'g' ? r.g : r.b))}</span></li>`).join('') : '<li class="empty">두 모둠을 고르고 판정 버튼을 누르세요. 경비 성공은 +2천만, 멧돼지 승리는 +1천만이 자동으로 들어가요.</li>';
   },
 };
 

@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261221">
+<link rel="stylesheet" href="style.css?v=20261222">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -329,7 +329,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261221"></script>
+<script src="common.js?v=20261222"></script>
 <script>
 (async function () {
 'use strict';
@@ -1019,7 +1019,7 @@ $('dSet').addEventListener('click', async (e) => {
   const w = b.dataset.wipe;
   if (w === 'room') { const code = room; if (!/^\d{4}$/.test(code)) return; await DB.remove(`media/${code}`); await DB.remove(`rooms/${code}`); roomPicker('반을 삭제했어요.'); return; }
   const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, gallery: null, session: 1 };
-  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, roles: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
+  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, left: null, roles: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
   bG = bB = null; pOrder = []; pCur = 0; built = '';
   await DB.update(R(), upd);
   toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');

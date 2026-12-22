@@ -382,6 +382,12 @@
     return teamList(d).map((t) => ({ ...t, v: C.START + logs.reduce((a, l) => a + (l.team === t.id ? l.amt : 0), 0) })).sort((a, b) => b.v - a.v);
   }
   function list(obj) { return Object.entries(obj || {}).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ id, ...v })); }
+  // 이 기기에서 쓰는 학생 번호 바꾸기 (다른 노트북에서 이어 하기 · 다음 사람이 쓰기). 값이 없으면 새 번호
+  function setClientId(id) {
+    const st = DB.mode === 'demo' ? sessionStorage : localStorage;
+    try { if (id) st.setItem('greenClientId', id); else st.removeItem('greenClientId'); } catch (e) { /* */ }
+    return id || clientId();
+  }
   function clientId() {
     const st = DB.mode === 'demo' ? sessionStorage : localStorage;
     let id = null;
@@ -453,5 +459,5 @@
     const r = ((d.roles || {})[team]) || {}, ps = d.players || {};
     return C.ROLES.map(([k, ic, n, job]) => { const raw = r[k] || null, p = raw && ps[raw], ok = !!p && p.team === team; return { k, ic, n, job, raw, cid: ok ? raw : null, nick: ok ? String(p.nick || '') : '' }; });
   }
-  window.G = { roles, radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, keepInputs, isTyping, joinUrl, newKey, store };
+  window.G = { roles, radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, setClientId, keepInputs, isTyping, joinUrl, newKey, store };
 })();

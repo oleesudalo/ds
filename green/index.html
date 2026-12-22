@@ -6,7 +6,7 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261221">
+<link rel="stylesheet" href="style.css?v=20261222">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
@@ -114,20 +114,20 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261221"></script>
+<script src="common.js?v=20261222"></script>
 <script>
 (async function () {
 'use strict';
-const { roles, radioHtml, sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
+const { roles, radioHtml, sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, setClientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
 const mode = await DB.init();
 if (DB.watchConn) DB.watchConn('student');
 $('demo').hidden = mode !== 'demo';
-const cid = clientId();
+let cid = clientId();
 let room = new URLSearchParams(location.search).get('room') || store.get('g_s_room', '');
 let data = null, unsub = null, pending = false;
-const ui = { vals: {}, zone: '', when: '', picks: {}, alloc: null, allocFor: '', changing: false, role: false, team: '', msg: '', msgOk: false,
+const ui = { vals: {}, zone: '', when: '', picks: {}, alloc: null, allocFor: '', changing: false, role: false, team: '', again: '', msg: '', msgOk: false,
   doc: false, sec: null, lastAct: null, dr: {}, drTeam: '', media: {}, mediaKey: '', mediaUnsub: null, busy: '' };
 const P = (p) => `rooms/${room}/${p}`;
 let toastT = null;
@@ -159,15 +159,64 @@ async function connect(code) {
 }
 // 반 나가기 (로그아웃): 이 기기에서 내 접속 정보를 지우고 입장 화면으로
 async function leaveRoom() {
-  if (!confirm('반에서 나갈까요?\n다시 들어오려면 반 번호와 닉네임을 다시 입력해야 해요.\n(모둠이 쓴 기획서는 그대로 남아요)')) return;
-  const code = room;
+  if (!confirm('반에서 나갈까요?\n다음에 같은 반 번호와 같은 닉네임으로 들어오면 이어서 할 수 있어요.\n(모둠이 쓴 기획서도 그대로 남아요)')) return;
+  const code = room, p = meP(), r = myRole();
   if (unsub) unsub(); unsub = null;
   if (ui.mediaUnsub) { ui.mediaUnsub(); ui.mediaUnsub = null; } ui.mediaKey = '';
-  try { await dropRoles(code); await DB.remove(`rooms/${code}/players/${cid}`); } catch (e) { /* */ }
+  try { await dropRoles(code); await DB.update(`rooms/${code}`, { [`players/${cid}`]: null, [`left/${cid}`]: p ? { nick: p.nick, team: p.team, role: r ? r.k : '', at: num(p.at, 0) } : null }); } catch (e) { /* */ }
   room = ''; data = null; store.set('g_s_room', '');
-  Object.assign(ui, { vals: {}, team: '', changing: false, role: false, doc: false, sec: null, lastAct: null, dr: {}, drTeam: '' });
+  cid = setClientId(''); resetUi();
   history.replaceState(null, '', location.pathname + (/demo=1/.test(location.search) ? '?demo=1' : ''));
   window.scrollTo(0, 0); joinScreen(); toast('반에서 나왔어요');
+}
+function resetUi() { Object.assign(ui, { vals: {}, zone: '', when: '', topic: '', picks: {}, alloc: null, allocFor: '', team: '', again: '', changing: false, role: false, doc: false, sec: null, lastAct: null, dr: {}, drTeam: '' }); }
+
+/* ---------- 다른 노트북에서 이어 하기 ---------- */
+// 노트북을 여럿이 돌려 쓰므로, 창을 새로 열거나 날이 바뀌면 본인인지 한 번 물어봐요
+const okKey = () => `${room}/${cid}/${new Date().toDateString()}`;
+const isMe = () => { try { return sessionStorage.getItem('greenMe') === okKey(); } catch (e) { return true; } };
+const setMe = () => { try { sessionStorage.setItem('greenMe', okKey()); } catch (e) { /* */ } };
+const nickKey = (s) => String(s || '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+// 이 반에서 같은 닉네임을 쓰는 다른 학생 기록 (나간 학생 포함)
+function sameNick(nick) {
+  const k = nickKey(nick), ps = data.players || {};
+  return [...list(ps), ...list(data.left).filter((p) => !ps[p.id]).map((p) => ({ ...p, out: true }))].filter((p) => p.id !== cid && nickKey(p.nick) === k);
+}
+const roleOf = (p) => roles(data, p.team).find((r) => (p.out ? r.k === p.role : r.cid === p.id));
+const whoLine = (p) => { const r = roleOf(p); return `${teamList(data).some((t) => t.id === p.team) ? esc(tName(data, p.team)) : '모둠 없음'}${r ? ` · ${r.ic} ${r.n}` : ''}`; };
+async function resume(id) {
+  const p = sameNick(ui.again).find((v) => v.id === id);
+  if (!p) { ui.again = ''; render(); return; }
+  cid = setClientId(id); resetUi(); setMe();
+  if (p.out) {
+    await DB.update(`rooms/${room}`, { [`players/${id}`]: { nick: p.nick, team: p.team, at: num(p.at, 0) || Date.now() }, [`left/${id}`]: null });
+    const r = p.role && roles(data, p.team).find((v) => v.k === p.role);
+    if (r && !r.cid) await DB.claim(P(`roles/${p.team}/${p.role}`), id, r.raw);
+  }
+  window.scrollTo(0, 0); render(); toast(`${p.nick}님, 이어서 해요!`);
+}
+function againScreen() {
+  const ps = sameNick(ui.again);
+  if (!ps.length) { ui.again = ''; nameScreen(); return; }
+  $('meBox').innerHTML = '';
+  app.innerHTML = `<h2 class="t disp">다시 왔나요?</h2><p class="lead">이 반에 <b>${esc(ui.again)}</b> 닉네임이 이미 있어요. 내가 쓰던 거라면 눌러서 이어 해요.</p>
+    <div class="card" id="agSel">${ps.map((p) => `<button type="button" class="pri big" data-id="${esc(p.id)}" style="width:100%;margin-bottom:10px">네, 저예요! (${whoLine(p)})</button>`).join('')}
+    <button type="button" id="agNo" class="ghost" style="width:100%">아니에요, 다른 닉네임을 쓸래요</button></div>`;
+  $('agSel').onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) resume(b.dataset.id); };
+  $('agNo').onclick = () => { ui.again = ''; render(); $('nmsg').textContent = '친구와 겹치지 않는 닉네임을 써 주세요'; $('nick').focus(); $('nick').select(); };
+}
+function checkScreen() {
+  const p = meP();
+  $('meBox').innerHTML = '';
+  app.innerHTML = `<h2 class="t disp">${esc(p.nick)}님 맞나요?</h2><p class="lead">이 기기에서 마지막으로 들어온 사람이에요. (${whoLine({ ...p, id: cid })})</p>
+    <div class="card"><button type="button" id="ckYes" class="pri big" style="width:100%">네, 이어서 할게요</button>
+    <button type="button" id="ckNo" class="ghost" style="width:100%;margin-top:10px">아니에요, 다른 사람이에요</button></div>`;
+  $('ckYes').onclick = () => { setMe(); render(); };
+  // 앞사람 기록은 그대로 두고, 이 기기만 새 번호로
+  $('ckNo').onclick = () => {
+    if (unsub) unsub(); unsub = null; if (ui.mediaUnsub) { ui.mediaUnsub(); ui.mediaUnsub = null; } ui.mediaKey = '';
+    cid = setClientId(''); resetUi(); data = null; joinScreen();
+  };
 }
 const meP = () => (data.players || {})[cid];
 const myTeam = () => { const p = meP(); return p && teamList(data).some((t) => t.id === p.team) ? p.team : ''; };
@@ -208,7 +257,7 @@ function nameScreen() {
   const p = meP() || {};
   if (!ui.team) ui.team = p.team || '';
   $('meBox').innerHTML = '';
-  app.innerHTML = `<h2 class="t disp">${p.nick ? '모둠 바꾸기' : '스타트업 입사하기'}</h2><p class="lead">진짜 이름 말고 닉네임을 써요. 우리 모둠을 골라요.</p>
+  app.innerHTML = `<h2 class="t disp">${p.nick ? '모둠 바꾸기' : '스타트업 입사하기'}</h2><p class="lead">진짜 이름 말고 닉네임을 써요. 우리 모둠을 골라요.${p.nick ? '' : '<br><b>전에 들어온 적이 있으면 그때 닉네임만 쓰고 시작!을 눌러요.</b> 다른 노트북이어도 이어져요.'}</p>
     <div class="card"><div class="field2"><label for="nick">닉네임</label><input type="text" id="nick" data-keep maxlength="10" placeholder="예) 지구지킴이" value="${esc(p.nick || '')}"></div>
     <div class="lbl">우리 모둠</div><div class="zones" id="tsel">${teamList(data).map((t) => `<button type="button" data-t="${t.id}" aria-pressed="${t.id === ui.team}"><span class="dot" style="background:${tColor(data, t.id)}"></span> ${esc(t.name)}</button>`).join('')}</div>
     <p class="msg" id="nmsg"></p><button type="button" id="ok" class="pri big" style="width:100%;margin-top:10px">시작!</button>
@@ -217,8 +266,9 @@ function nameScreen() {
   $('ok').onclick = async () => {
     const nick = ($('nick').value || '').trim().slice(0, 10);
     if (!nick) { $('nmsg').textContent = '닉네임을 써 주세요'; return; }
+    if (nickKey(nick) !== nickKey(p.nick) && sameNick(nick).length) { ui.again = nick; $('nick').blur(); render(); return; }
     if (!ui.team) { $('nmsg').textContent = '우리 모둠을 골라 주세요'; return; }
-    delete ui.vals.nick; ui.changing = false; ui.role = true;
+    delete ui.vals.nick; ui.changing = false; ui.role = true; setMe();
     if (p.team && p.team !== ui.team) await dropRoles(room);
     await DB.set(P('players/' + cid), { nick, team: ui.team, at: Date.now() });
   };
@@ -238,6 +288,8 @@ function render() {
   app.querySelectorAll('[data-keep][id]:not([data-f])').forEach((el) => { if (ui.vals[el.id] != null && ui.vals[el.id] !== '' && el.value === el.defaultValue) el.value = ui.vals[el.id]; });
 }
 function draw() {
+  if (ui.again) { againScreen(); return; }
+  if (myTeam() && !isMe()) { checkScreen(); return; }
   if (!myTeam() || ui.changing) { nameScreen(); return; }
   const p = meP(), t = myTeam(), act = (data.phase || {}).act || 'board';
   if (ui.drTeam !== t) { ui.drTeam = t; ui.dr = {}; }

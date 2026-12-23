@@ -322,6 +322,7 @@ dialog::backdrop{background:#0b1f18a6}
 
 <dialog id="dJudge"><div class="judge" id="judge"></div></dialog>
 <dialog id="dTeam"><div class="tdoc" id="tdoc"></div></dialog>
+<input type="file" id="tvFile" accept="video/*" aria-label="작동 영상 고르기" hidden>
 <dialog id="dPitch" aria-label="모둠 피칭 화면"><div class="phead" id="pHead"></div><div class="pgrid2"><div class="pposter" id="pPoster"></div><div class="pbody" id="pBody"></div><aside class="pside"><div class="card timerbox" id="pitchTimer2"></div><div id="pSide"></div></aside></div></dialog>
 <dialog id="dZoom"><img id="zoomImg" alt="크게 보기"><div class="zhint">아무 곳이나 누르면 닫혀요</div></dialog>
 
@@ -333,7 +334,7 @@ dialog::backdrop{background:#0b1f18a6}
 <script>
 (async function () {
 'use strict';
-const { playVideo, videoBtn, dropVideo, radioHtml, sess, bugs, debugHtml, DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
+const { playVideo, videoBtn, dropVideo, saveVideo, VIDEO_MSG, radioHtml, sess, bugs, debugHtml, DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
 const hhmm = (t) => new Date(num(t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -504,6 +505,28 @@ $('dPitch').addEventListener('click', (e) => {
 });
 $('dPitch').addEventListener('close', pitchDone);
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-video]'); if (b && data) playVideo(room, b.dataset.video, data); });
+// 선생님이 모둠 대신 작동 영상 올리기 (한 번에 한 모둠씩)
+let vup = null, vupTo = '';
+function vupBtn(id) {
+  const has = (((data.brand || {})[id]) || {}).video, on = vup && vup.id === id && vup.room === room;
+  return `<button type="button" data-vup="${id}" ${on ? 'id="tvProg"' : ''} ${vup ? 'disabled' : ''}>${on ? esc(vup.txt) : has ? '영상 바꾸기' : '작동 영상 올리기'}</button>`;
+}
+const vupDraw = () => { if ($('dTeam').open && teamView && data) drawTeam(); };
+$('tdoc').addEventListener('click', (e) => { const b = e.target.closest('[data-vup]'); if (b && !vup) { vupTo = b.dataset.vup; $('tvFile').value = ''; $('tvFile').click(); } });
+$('tvFile').onchange = async () => {
+  const file = $('tvFile').files[0], id = vupTo, code = room;
+  if (!file || vup || !team(id)) return;
+  const name = team(id).name;
+  vup = { id, room: code, txt: '준비 중…' }; vupDraw(); toast('영상을 올리는 중이에요. 1분쯤 걸리니 이 화면을 그대로 두세요.');
+  let msg;
+  try {
+    // 학생 화면에 '○○님이 올렸어요'로 나와서 '선생'으로 저장
+    const r = await saveVideo(code, id, file, '선생', (st, p) => { vup.txt = `${st}… ${Math.round(p * 100)}%`; const el = $('tvProg'); if (el) el.textContent = vup.txt; });
+    msg = `${name} 작동 영상을 올렸어요!${r.cut ? ' 길어서 앞부분 40초만 담았어요.' : ''}`;
+  } catch (e) { msg = VIDEO_MSG[e && e.message] || VIDEO_MSG.read; }
+  vup = null; vupDraw(); toast(msg);
+};
+window.addEventListener('beforeunload', (e) => { if (vup) e.preventDefault(); });
 // 모둠 기획서 팝업: company = 14쪽 회사 소개 발표 화면, full = 기획서 전체
 function openTeam(id, mode) { teamView = { id, mode }; drawTeam(); if (!$('dTeam').open) $('dTeam').showModal(); }
 function drawTeam() {
@@ -524,7 +547,7 @@ function drawTeam() {
     body = g ? `<div class="bigdoc">${debugHtml(g)}</div>` : '<p class="muted">아직 디버깅 일지를 저장하지 않았어요.</p>';
   } else body = teamDocHtml(data, id, mediaAll[id]);
   const memo = { company: ['회사 소개 발표', '회사 등록'], full: ['기획서 발표', '기획서 완성'], radio: ['무선 알림 설계 발표', '무선 알림 설계'], debug: ['디버깅 일지 발표', '끝까지 디버깅 성공'] }[mode], okWhy = mode === 'debug' ? '디버깅 성공' : '미션 성공';
-  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>${videoBtn(data, id, 'sun')}
+  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>${videoBtn(data, id, 'sun')}${vupBtn(id)}
     <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button><button type="button" data-mode="radio" aria-pressed="${mode === 'radio'}">무선 알림</button>${is8() ? `<button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
     ${body}
     <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${memo[0]}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="${okWhy}" data-memo="${memo[1]}">${okWhy} +1천만</button></div>`;
@@ -788,7 +811,7 @@ V.gallery = {
 /* ---------- 6차시 박람회 준비 ---------- */
 V.expo = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">${is8() ? '브랜딩' : '박람회 준비'}: 로고 · 포스터 · 작동 영상 · 피칭 대본</h2><p>학생이 기획서에서 1분 피칭 대본을 쓰고, 캔바로 만든 로고 · 포스터와 30초 작동 영상을 올리면 여기에 모여요. 카드를 누르면 크게 보고 영상도 틀 수 있어요.</p></div><span class="pill" id="exCnt"></span></div><div class="pgrid" id="exGrid"></div>`;
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">${is8() ? '브랜딩' : '박람회 준비'}: 로고 · 포스터 · 작동 영상 · 피칭 대본</h2><p>학생이 기획서에서 1분 피칭 대본을 쓰고, 캔바로 만든 로고 · 포스터와 30초 작동 영상을 올리면 여기에 모여요. 카드를 누르면 크게 보고, 영상을 틀거나 선생님이 대신 올릴 수도 있어요.</p></div><span class="pill" id="exCnt"></span></div><div class="pgrid" id="exGrid"></div>`;
     $('exGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'full'); };
   },
   update() {

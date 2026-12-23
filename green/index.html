@@ -6,7 +6,7 @@
 <title>우리 마을 그린 스타트업</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261222c">
+<link rel="stylesheet" href="style.css?v=20261223a">
 <style>
 .top{background:var(--deep);color:#fff;padding:12px 18px}
 @media(max-width:520px){.top .brand{font-size:16px;flex-basis:100%}}
@@ -115,11 +115,11 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261222c"></script>
+<script src="common.js?v=20261223a"></script>
 <script>
 (async function () {
 'use strict';
-const { roles, radioHtml, sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, setClientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
+const { roles, saveVideo, playVideo, videoBtn, VIDEO_MSG, radioHtml, sess, bugs, DB, C, D, esc, num, fmt, teamList, tColor, tName, ranking, list, clientId, setClientId, isTyping, store, shrinkImage, safeImg, teamDocHtml } = G;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
 const mode = await DB.init();
@@ -290,7 +290,7 @@ function nameScreen() {
 // 선생님이 이 활동을 켜면 기획서의 해당 칸이 바로 열려요
 const DOC_ACT = { company: 'company', plan: 'plan', radio: 'radio', debug: 'debug', expo: 'script' };
 // 셋째 칸이 8이면 8차시 수업 반에만 보여요
-const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['radio', '📡 무선 알림'], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터'], ['all', '전체 보기']];
+const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['radio', '📡 무선 알림'], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터·영상'], ['all', '전체 보기']];
 function render() {
   pending = false;
   if (!data) return;
@@ -440,7 +440,7 @@ function docView(sec, phaseLed) {
       <label class="filebtn ${img ? '' : 'go'}">${ui.busy === k ? '올리는 중…' : img ? '다시 올리기' : '사진 올리기'}<input type="file" accept="image/png,image/jpeg,image/webp" data-up="${k}" ${ui.busy ? 'disabled' : ''}></label>
       ${info && info.nick ? `<p class="muted small" style="margin:8px 0 0">${esc(info.nick)}님이 ${hhmm(info.t)}에 올렸어요.</p>` : ''}</div></div>
       ${k === 'poster' ? `<div class="lbl">포스터 점검 (핵심 4요소 + AI 표기)</div><div class="checks" id="checks">${C.POSTER_CHECK.map(([ck, n]) => `<button type="button" data-ck="${ck}" aria-pressed="${!!(b.check || {})[ck]}">${n}</button>`).join('')}</div>` : ''}</div>`; };
-    body.innerHTML = `<h2 class="t disp">로고 · 포스터 올리기</h2><p class="lead">캔바에서 공유 → 다운로드 → PNG나 JPG로 받은 뒤 올려요. 올리면 바로 선생님 화면에 보여요.</p>
+    body.innerHTML = `<h2 class="t disp">로고 · 포스터 · 영상 올리기</h2><p class="lead">캔바에서 공유 → 다운로드 → PNG나 JPG로 받은 뒤 올려요. 올리면 바로 선생님 화면에 보여요.</p>
       <div class="card"><h3>✨ 캔바 AI 프롬프트 만들기</h3><p class="muted small" style="margin:0">고르기만 하면 아래 프롬프트가 자동으로 바뀌어요. 복사해서 캔바 AI에 붙여 넣어요!</p>
       ${pl && pl.name && co ? '' : '<p class="msg" style="margin:8px 0 0">① 회사 소개와 ② 발명품 기획을 먼저 저장하면 ○○이 우리 모둠 내용으로 채워져요.</p>'}
       ${inp('brand', 'sym', '상징물 (로고에 넣을 그림)', { max: 30, def: D.symbol(co, pl), help: '우리 문제에 어울리는 그림을 추천해 두었어요. 마음대로 바꿔도 돼요.' })}
@@ -449,7 +449,12 @@ function docView(sec, phaseLed) {
       <div class="lbl">로고 배경 (1개)</div>${chipsF('brand', 'bg', C.LOOK_BGS, true)}
       ${prBox('logo', '로고 프롬프트')}${prBox('poster', '포스터 프롬프트')}
       <p class="muted small" style="margin:10px 0 0">결과가 마음에 안 들면 색이나 상징물을 바꿔 다시 해 보세요. AI가 쓴 글자는 틀릴 수 있으니 캔바에서 꼭 고쳐요!</p></div>
-      ${msgHtml()}${card('logo', '캔바 AI로 만든 우리 회사 로고')}${card('poster', '로고 + 4요소를 담은 한 장 포스터')}`;
+      ${msgHtml()}${card('logo', '캔바 AI로 만든 우리 회사 로고')}${card('poster', '로고 + 4요소를 담은 한 장 포스터')}
+      <div class="card" style="margin-top:12px"><h3>작동 영상</h3><p class="muted small" style="margin:0 0 10px">발명품이 작동하는 모습을 <b>30초 정도</b>로 찍어 올려요. 40초가 넘으면 앞부분 40초만 올라가요. 휴대폰으로 찍었다면 휴대폰에서 같은 방 번호와 닉네임으로 들어와 올리면 편해요.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="filebtn ${b.video ? '' : 'go'}"><span id="vProg">${ui.busy === 'video' ? esc(ui.vtxt) : b.video ? '다시 올리기' : '영상 올리기'}</span><input type="file" accept="video/*" id="vUp" ${ui.busy ? 'disabled' : ''}></label>${videoBtn(data, t)}</div>
+      ${ui.busy === 'video' ? '<p class="msg" style="margin:8px 0 0">1분쯤 걸려요. 끝날 때까지 이 화면을 닫지 마세요!</p>' : ''}
+      ${b.video && b.video.nick ? `<p class="muted small" style="margin:8px 0 0">${esc(b.video.nick)}님이 ${hhmm(b.video.t)}에 올렸어요.</p>` : ''}</div>`;
+    $('vUp').onchange = (e) => uploadVideo(e.target.files[0]);
     body.querySelectorAll('[data-up]').forEach((el) => { el.onchange = () => upload(el.dataset.up, el.files[0]); });
     body.addEventListener('input', () => { const k = Object.assign({}, cur('brand'), { sym: $('f_brand_sym').value }); ['logo', 'poster'].forEach((n) => { $('pr_' + n).textContent = PR[n](k); }); });
     body.querySelectorAll('[data-pr]').forEach((el) => { el.onclick = async () => {
@@ -524,6 +529,19 @@ async function upload(kind, file) {
   }
   ui.busy = ''; render();
 }
+
+async function uploadVideo(file) {
+  if (!file || ui.busy) return;
+  const t = myTeam(), code = room;
+  ui.busy = 'video'; ui.vtxt = '준비 중…'; render();
+  try {
+    const r = await saveVideo(code, t, file, meP().nick, (st, p) => { ui.vtxt = `${st}… ${Math.round(p * 100)}%`; const el = $('vProg'); if (el && ui.busy === 'video') el.textContent = ui.vtxt; });
+    say(r.cut ? '작동 영상을 올렸어요! 길어서 앞부분 40초만 담았어요.' : '작동 영상을 올렸어요!', true); toast('작동 영상을 올렸어요!');
+  } catch (e) { const m = VIDEO_MSG[e && e.message] || VIDEO_MSG.read; say(m); toast(m); }
+  ui.busy = ''; if (room && data) render();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-video]'); if (b && data) playVideo(room, b.dataset.video, data); });
+window.addEventListener('beforeunload', (e) => { if (ui.busy === 'video') e.preventDefault(); });
 
 /* ---------- 활동 화면 ---------- */
 const VIEWS = {

@@ -348,6 +348,147 @@
     } finally { URL.revokeObjectURL(url); }
   }
 
+  /* ---------------- 작동 영상 (30초 내외, 최대 40초) ----------------
+     반 데이터와 따로 videos/방/모둠/영상번호 에 조각으로 저장하고, '보기'를 누를 때만 내려받아요. */
+  const V_MAX = 40, V_SIDE = 854, V_BPS = 900000, V_LIMIT = 8.9e6, V_CHUNK = 400000;
+  const vErr = (m) => new Error(m);
+  const vWait = (p, ms, m) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(vErr(m)), ms))]);
+  // 휴대폰 영상은 너무 커서 이 기기에서 한 번 재생하면서 작게 다시 녹화
+  async function shrinkVideo(file, onProg, small) {
+    const url = URL.createObjectURL(file), v = document.createElement('video');
+    v.playsInline = true; v.preload = 'auto'; v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+    document.body.appendChild(v);
+    let ctx = null, stream = null, iv = null, onVis = null;
+    try {
+      const meta = new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(vErr('read')); });
+      v.src = url; v.load();
+      await vWait(meta, 20000, 'read');
+      if (!v.videoWidth) throw vErr('read');
+      let full = v.duration;
+      if (!Number.isFinite(full)) {
+        await vWait(new Promise((res) => { v.ontimeupdate = res; v.currentTime = 1e7; }), 8000, 'read').catch(() => {});
+        v.ontimeupdate = null; full = Number.isFinite(v.duration) ? v.duration : V_MAX;
+        await vWait(new Promise((res) => { v.onseeked = res; v.currentTime = 0; }), 8000, 'read').catch(() => {});
+      }
+      const dur = Math.min(full, V_MAX), cut = full > V_MAX + 0.5, plain = /^video\/(mp4|webm)$/.test(file.type);
+      if (dur < 1) throw vErr('short');
+      if (plain && !cut && file.size <= 2.5e6) return { blob: file, dur, cut };
+      const cv = document.createElement('canvas');
+      if (!window.MediaRecorder || !cv.captureStream) { if (plain && !cut && file.size <= V_LIMIT) return { blob: file, dur, cut }; throw vErr('old'); }
+      const s = Math.min(1, (small ? 480 : V_SIDE) / Math.max(v.videoWidth, v.videoHeight));
+      cv.width = Math.max(2, Math.round(v.videoWidth * s / 2) * 2); cv.height = Math.max(2, Math.round(v.videoHeight * s / 2) * 2);
+      const g = cv.getContext('2d'), draw = () => g.drawImage(v, 0, 0, cv.width, cv.height);
+      draw(); stream = cv.captureStream(24);
+      // 소리는 스피커로 내보내지 않고 녹화에만 넣음. 소리를 쓸 수 없으면 화면만 저장
+      let snd = false;
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 1000))]);
+        if (ctx.state === 'running') { const d = ctx.createMediaStreamDestination(); ctx.createMediaElementSource(v).connect(d); stream.addTrack(d.stream.getAudioTracks()[0]); snd = true; }
+      } catch (e) { /* 소리 없이 */ }
+      if (!snd) v.muted = true;
+      const type = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t));
+      const rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: small ? V_BPS / 2 : V_BPS, audioBitsPerSecond: 64000 }), bits = [];
+      const out = await new Promise((res, rej) => {
+        let seen = -1, still = Date.now();
+        const stop = () => { clearInterval(iv); v.pause(); if (rec.state !== 'inactive') rec.stop(); };
+        let sum = 0;
+        rec.ondataavailable = (e) => { if (!e.data || !e.data.size) return; bits.push(e.data); sum += e.data.size; if (sum > V_LIMIT) { stop(); rej(vErr('big')); } };
+        rec.onerror = () => rej(vErr('read')); v.onerror = () => rej(vErr('read'));
+        rec.onstop = () => res(new Blob(bits, { type: String(rec.mimeType || type || 'video/webm').split(';')[0] }));
+        v.onended = stop;
+        // 다른 탭을 보면 멈췄다가 돌아오면 이어서
+        onVis = () => { if (rec.state === 'inactive') return; if (document.hidden) { v.pause(); if (rec.state === 'recording') rec.pause(); } else { if (rec.state === 'paused') rec.resume(); v.play().catch(() => {}); } };
+        document.addEventListener('visibilitychange', onVis);
+        v.play().then(() => {
+          rec.start(1000); if (document.hidden) onVis();
+          iv = setInterval(() => {
+            draw(); const t = v.currentTime;
+            if (t !== seen || document.hidden) { seen = t; still = Date.now(); } else if (Date.now() - still > 15000) { clearInterval(iv); rej(vErr('read')); return; }
+            onProg(Math.min(1, t / dur)); if (t >= dur) stop();
+          }, 1000 / 24);
+        }, () => rej(vErr('read')));
+      });
+      if (!out.size) throw vErr('read');
+      if (out.size > V_LIMIT) throw vErr('big');
+      return { blob: out, dur, cut };
+    } finally {
+      clearInterval(iv); if (onVis) document.removeEventListener('visibilitychange', onVis);
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      if (ctx) ctx.close().catch(() => {});
+      v.onerror = null; v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(url);
+    }
+  }
+  const vCache = () => caches.open('greenDemoVideo'), vPath = (room, team, id) => `videos/${room}/${team}/${id}`;
+  // onProg(단계, 0~1). 새 영상을 다 올린 뒤에 예전 영상을 지워서, 도중에 끊겨도 예전 영상이 남음
+  async function saveVideo(room, team, file, nick, onProg) {
+    const { blob, dur, cut } = await shrinkVideo(file, (p) => onProg('영상 줄이는 중', p)).catch((e) => {
+      if (e.message !== 'big') throw e;
+      return shrinkVideo(file, (p) => onProg('더 작게 줄이는 중', p), true);   // 움직임이 많아 너무 크면 화질을 낮춰 한 번 더
+    });
+    if (blob.size > V_LIMIT) throw vErr('big');
+    const id = newKey(), base = vPath(room, team, id), type = /mp4/.test(blob.type) ? 'video/mp4' : 'video/webm'; let n = 0;
+    onProg('올리는 중', 0);
+    if (DB.mode === 'firebase') {
+      const b64 = (await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(vErr('read')); r.readAsDataURL(blob); })).split(',')[1];
+      n = Math.ceil(b64.length / V_CHUNK);
+      try {
+        for (let i = 0; i < n; i++) { await vWait(fb.m.set(fb.m.ref(fb.db, `${base}/${i}`), b64.slice(i * V_CHUNK, (i + 1) * V_CHUNK)), 60000, 'net'); onProg('올리는 중', (i + 1) / n); }
+      } catch (e) { fb.m.remove(fb.m.ref(fb.db, base)).catch(() => {}); throw vErr('net'); }
+    } else await (await vCache()).put('/' + base, new Response(blob));
+    const at = `rooms/${room}/brand/${team}/video`, old = await DB.get(at);
+    await DB.set(at, { id, n, type, dur: Math.round(dur), nick, t: Date.now() });
+    if (old && old.id && old.id !== id) dropVideo(vPath(room, team, old.id));
+    return { cut };
+  }
+  async function dropVideo(path) {
+    try {
+      if (DB.mode === 'firebase') await fb.m.remove(fb.m.ref(fb.db, path));
+      else { const c = await vCache(); for (const k of await c.keys()) if (new URL(k.url).pathname.startsWith('/' + path)) await c.delete(k); }
+    } catch (e) { /* 남아 있어도 화면에는 안 보임 */ }
+  }
+  const vUrls = {};
+  async function loadVideo(room, team, m, onProg) {
+    const base = vPath(room, team, String(m.id)), type = m.type === 'video/mp4' ? 'video/mp4' : 'video/webm';
+    if (vUrls[base]) return vUrls[base];
+    let blob;
+    if (DB.mode === 'firebase') {
+      const n = Math.min(30, num(m.n, 0)); let got = 0;
+      const ps = await vWait(Promise.all(Array.from({ length: n }, async (_, i) => { const s = (await fb.m.get(fb.m.ref(fb.db, `${base}/${i}`))).val(); if (typeof s !== 'string') throw vErr('none'); onProg(++got / n); return s; })), 90000, 'net');
+      const bin = atob(ps.join('')), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+      blob = new Blob([a], { type });
+    } else { const r = await (await vCache()).match('/' + base); if (!r) throw vErr('none'); blob = new Blob([await r.arrayBuffer()], { type }); }
+    if (!blob.size) throw vErr('none');
+    return (vUrls[base] = URL.createObjectURL(blob));
+  }
+  const videoBtn = (d, team, cls) => { const m = (((d.brand || {})[team]) || {}).video; return m && m.id ? `<button type="button" class="${cls || 'pri'}" data-video="${esc(team)}">▶ 작동 영상 (${num(m.dur, 0)}초)</button>` : ''; };
+  async function playVideo(room, team, d) {
+    const m = (((d.brand || {})[team]) || {}).video; if (!m || !m.id) return;
+    const was = document.getElementById('dVideo'); if (was) { if (was.open) return; was.remove(); }
+    const g = document.createElement('dialog'); g.id = 'dVideo'; g.setAttribute('aria-label', '작동 영상');
+    g.innerHTML = `<div class="vh2"><b>${esc(tName(d, team))} 작동 영상</b><button type="button" class="pri" data-vclose>닫기</button></div><div class="vbox"><p>영상을 불러오는 중…</p></div>`;
+    document.body.appendChild(g);
+    const box = g.querySelector('.vbox'), close = () => { const v = box.querySelector('video'); if (v) v.pause(); g.remove(); };
+    g.addEventListener('close', close);
+    g.addEventListener('click', (e) => { if (e.target === g || e.target.closest('[data-vclose]')) { g.close(); close(); } });
+    g.showModal();
+    try {
+      const url = await loadVideo(room, team, m, (p) => { const el = box.querySelector('p'); if (el) el.textContent = `영상을 불러오는 중… ${Math.round(p * 100)}%`; });
+      if (!g.isConnected) return;
+      const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.src = url;
+      v.onerror = () => { box.innerHTML = '<p>이 기기에서는 영상을 재생할 수 없어요. 크롬이나 엣지에서 열어 주세요.</p>'; };
+      // 다시 녹화한 영상은 길이 정보가 없어서 끝까지 한 번 옮겨 길이를 찾음
+      v.onloadedmetadata = () => {
+        const go = () => { v.play().catch(() => {}); };
+        if (Number.isFinite(v.duration)) return go();
+        v.ondurationchange = () => { if (Number.isFinite(v.duration)) { v.ondurationchange = null; v.currentTime = 0; go(); } };
+        v.currentTime = 1e7;
+      };
+      box.replaceChildren(v);
+    } catch (e) { box.innerHTML = '<p>영상을 불러오지 못했어요. 닫고 다시 눌러 주세요.</p>'; }
+  }
+  const VIDEO_MSG = { read: '이 영상을 읽지 못했어요. MP4로 저장하거나 다른 휴대폰·노트북에서 올려 주세요.', short: '영상이 너무 짧아요. 30초 정도로 찍어 주세요.', big: '영상이 너무 커요. 30초 정도로 짧게 잘라서 올려 주세요.', old: '이 브라우저에서는 영상을 줄일 수 없어요. 크롬이나 엣지에서 올려 주세요.', net: '올리는 중에 인터넷이 끊겼어요. 다시 올려 주세요.' };
+
   /* ---------------- 공용 도우미 ---------------- */
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : d; }
@@ -449,7 +590,7 @@
         <dl class="kv"><dt>해결할 문제</dt><dd>${esc(p.problem || '-')}</dd><dt>센서</dt><dd>${tags(p.sensors)}</dd><dt>출력</dt><dd>${tags(p.outputs)}</dd><dt>작동 방법</dt><dd>${esc(p.how || '-')}</dd>
         <dt>제미나이 추천</dt><dd>${esc(p.gemAnswer || '-')}</dd><dt>최종 핵심 센서</dt><dd>${tags(p.final)}</dd><dt>고른 이유</dt><dd>${esc(p.why || '-')}</dd></dl>` : none}</section>${extra}
       <section class="docsec"><h4>③ 1분 피칭 대본 ${who(s)}</h4>${sl.length ? `${is8 && s.style && s.style.length ? `<div class="tagrow">${s.style.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}<ol class="script">${sl.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><p class="muted small">말하는 시간 약 ${D.seconds(sl.join(''))}초 (목표 60초)</p>` : none}</section>
-      <section class="docsec"><h4>④ 로고 · 포스터</h4><div class="imgs">
+      <section class="docsec"><h4>④ 로고 · 포스터 · 작동 영상</h4>${videoBtn(d, id) ? `<p style="margin:0 0 12px">${videoBtn(d, id)}</p>` : '<p class="muted">작동 영상 없음</p>'}<div class="imgs">
         <figure>${media.logo ? `<img src="${media.logo}" alt="로고">` : '<div class="noimg">로고 없음</div>'}<figcaption>로고</figcaption></figure>
         <figure class="wide">${media.poster ? `<img src="${media.poster}" alt="포스터" data-zoom>` : '<div class="noimg">포스터 없음</div>'}<figcaption>포스터 ${C.POSTER_CHECK.filter(([k]) => (b.check || {})[k]).length}/${C.POSTER_CHECK.length} 점검</figcaption></figure></div></section>`;
   }
@@ -459,5 +600,5 @@
     const r = ((d.roles || {})[team]) || {}, ps = d.players || {};
     return C.ROLES.map(([k, ic, n, job]) => { const raw = r[k] || null, p = raw && ps[raw], ok = !!p && p.team === team; return { k, ic, n, job, raw, cid: ok ? raw : null, nick: ok ? String(p.nick || '') : '' }; });
   }
-  window.G = { roles, radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, setClientId, keepInputs, isTyping, joinUrl, newKey, store };
+  window.G = { roles, saveVideo, dropVideo, playVideo, videoBtn, VIDEO_MSG, radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, setClientId, keepInputs, isTyping, joinUrl, newKey, store };
 })();

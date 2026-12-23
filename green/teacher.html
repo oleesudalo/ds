@@ -6,7 +6,7 @@
 <title>그린 스타트업 선생님</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261222c">
+<link rel="stylesheet" href="style.css?v=20261223a">
 <style>
 header{background:var(--deep);color:#fff;padding:16px max(3vw,16px) 0}
 .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1320px;margin:0 auto}
@@ -329,11 +329,11 @@ dialog::backdrop{background:#0b1f18a6}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261222c"></script>
+<script src="common.js?v=20261223a"></script>
 <script>
 (async function () {
 'use strict';
-const { radioHtml, sess, bugs, debugHtml, DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
+const { playVideo, videoBtn, dropVideo, radioHtml, sess, bugs, debugHtml, DB, C, D, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, joinUrl, newKey, store, teamDocHtml, safeImg } = G;
 const hhmm = (t) => new Date(num(t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -487,7 +487,7 @@ function drawPitch() {
   const id = pOrder[pCur], t = team(id);
   if (!t) { $('dPitch').close(); return; }
   const m = mediaAll[id] || {}, lo = safeImg(m.logo), po = safeImg(m.poster);
-  $('pHead').innerHTML = `<span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="ord">${pCur + 1} / ${pOrder.length}번째 발표</span>${lo ? `<img class="plogo" src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<span class="grow"></span>
+  $('pHead').innerHTML = `<span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="ord">${pCur + 1} / ${pOrder.length}번째 발표</span>${lo ? `<img class="plogo" src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<span class="grow"></span>${videoBtn(data, id, 'sun')}
     <button type="button" data-pmove="-1">← 이전 모둠</button><button type="button" data-pmove="1">다음 모둠 →</button><button type="button" class="pri" data-pclose>닫기</button>`;
   $('pPoster').innerHTML = po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>';
   // 6차시에 쓴 피칭 대본이 있으면 그걸, 없으면 1차시 회사 소개 대본을 보여 줌
@@ -503,6 +503,7 @@ $('dPitch').addEventListener('click', (e) => {
   const z = e.target.closest('[data-zoom]'); if (z) { $('zoomImg').src = z.src; $('dZoom').showModal(); }
 });
 $('dPitch').addEventListener('close', pitchDone);
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-video]'); if (b && data) playVideo(room, b.dataset.video, data); });
 // 모둠 기획서 팝업: company = 14쪽 회사 소개 발표 화면, full = 기획서 전체
 function openTeam(id, mode) { teamView = { id, mode }; drawTeam(); if (!$('dTeam').open) $('dTeam').showModal(); }
 function drawTeam() {
@@ -523,7 +524,7 @@ function drawTeam() {
     body = g ? `<div class="bigdoc">${debugHtml(g)}</div>` : '<p class="muted">아직 디버깅 일지를 저장하지 않았어요.</p>';
   } else body = teamDocHtml(data, id, mediaAll[id]);
   const memo = { company: ['회사 소개 발표', '회사 등록'], full: ['기획서 발표', '기획서 완성'], radio: ['무선 알림 설계 발표', '무선 알림 설계'], debug: ['디버깅 일지 발표', '끝까지 디버깅 성공'] }[mode], okWhy = mode === 'debug' ? '디버깅 성공' : '미션 성공';
-  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>
+  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>${videoBtn(data, id, 'sun')}
     <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button><button type="button" data-mode="radio" aria-pressed="${mode === 'radio'}">무선 알림</button>${is8() ? `<button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
     ${body}
     <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${memo[0]}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="${okWhy}" data-memo="${memo[1]}">${okWhy} +1천만</button></div>`;
@@ -787,7 +788,7 @@ V.gallery = {
 /* ---------- 6차시 박람회 준비 ---------- */
 V.expo = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">${is8() ? '브랜딩' : '박람회 준비'}: 로고 · 포스터 · 피칭 대본</h2><p>학생이 기획서에서 1분 피칭 대본을 쓰고, 캔바로 만든 로고 · 포스터를 올리면 여기에 모여요. 카드를 누르면 크게 봐요.</p></div><span class="pill" id="exCnt"></span></div><div class="pgrid" id="exGrid"></div>`;
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">${is8() ? '브랜딩' : '박람회 준비'}: 로고 · 포스터 · 작동 영상 · 피칭 대본</h2><p>학생이 기획서에서 1분 피칭 대본을 쓰고, 캔바로 만든 로고 · 포스터와 30초 작동 영상을 올리면 여기에 모여요. 카드를 누르면 크게 보고 영상도 틀 수 있어요.</p></div><span class="pill" id="exCnt"></span></div><div class="pgrid" id="exGrid"></div>`;
     $('exGrid').onclick = (e) => { const b = e.target.closest('[data-team]'); if (b) openTeam(b.dataset.team, 'full'); };
   },
   update() {
@@ -796,7 +797,7 @@ V.expo = {
       const m = mediaAll[t.id] || {}, lo = safeImg(m.logo), po = safeImg(m.poster), lines = D.lines((data.scripts || {})[t.id]), ck = ((data.brand || {})[t.id] || {}).check || {};
       if (lo && po && lines.length) ready++;
       return teamCard(t, `<div class="thumbs">${lo ? `<img src="${lo}" alt="로고">` : '<div class="noimg">로고 전</div>'}${po ? `<img src="${po}" alt="포스터">` : '<div class="noimg tall">포스터 전</div>'}</div>
-        <div class="st"><span class="${lo ? 'ok' : ''}">로고</span><span class="${po ? 'ok' : ''}">포스터 · 점검 ${C.POSTER_CHECK.filter(([k]) => ck[k]).length}/${C.POSTER_CHECK.length}</span><span class="${lines.length ? 'ok' : ''}">피칭 대본${lines.length ? ' · 약 ' + D.seconds(lines.join('')) + '초' : ''}</span></div>`);
+        <div class="st"><span class="${lo ? 'ok' : ''}">로고</span><span class="${po ? 'ok' : ''}">포스터 · 점검 ${C.POSTER_CHECK.filter(([k]) => ck[k]).length}/${C.POSTER_CHECK.length}</span><span class="${((data.brand || {})[t.id] || {}).video ? 'ok' : ''}">작동 영상</span><span class="${lines.length ? 'ok' : ''}">피칭 대본${lines.length ? ' · 약 ' + D.seconds(lines.join('')) + '초' : ''}</span></div>`);
     }).join('');
     $('exCnt').textContent = `준비 완료 ${ready} / ${ts.length}`;
   },
@@ -1026,9 +1027,9 @@ $('dSet').addEventListener('click', async (e) => {
   if (!b.classList.contains('arm')) { disarm(); b.classList.add('arm'); b.textContent = '정말요? 한 번 더 누르면 삭제'; return; }
   $('dSet').close();
   const w = b.dataset.wipe;
-  if (w === 'room') { const code = room; if (!/^\d{4}$/.test(code)) return; await DB.remove(`media/${code}`); await DB.remove(`rooms/${code}`); roomPicker('반을 삭제했어요.'); return; }
+  if (w === 'room') { const code = room; if (!/^\d{4}$/.test(code)) return; await DB.remove(`media/${code}`); await dropVideo(`videos/${code}`); await DB.remove(`rooms/${code}`); roomPicker('반을 삭제했어요.'); return; }
   const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, gallery: null, session: 1 };
-  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, left: null, roles: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) await DB.remove(`media/${room}`); }
+  if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, left: null, roles: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) { await DB.remove(`media/${room}`); await dropVideo(`videos/${room}`); } }
   bG = bB = null; pOrder = []; pCur = 0; built = '';
   await DB.update(R(), upd);
   toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');

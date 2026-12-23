@@ -26,6 +26,20 @@
           }
         }
       }
+    },
+    "videos": {
+      "$room": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$room.matches(/^[0-9]{4}$/)",
+        "$team": {
+          "$video": {
+            "$part": {
+              ".validate": "$part.matches(/^[0-2]?[0-9]$/) && newData.isString() && newData.val().length <= 400000"
+            }
+          }
+        }
+      }
     }
   }
 }

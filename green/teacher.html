@@ -953,14 +953,18 @@ V.fund = {
   build() {
     main.innerHTML = `<div class="vh"><div><h2 class="disp">모의 크라우드 펀딩</h2><p>학생 1명당 ${C.FUND_POINTS}점을 다른 모둠에 나눠 투자해요. 자기 모둠에는 투자할 수 없어요.</p></div>
       <div class="row"><button type="button" id="fOpen" class="big"></button></div></div>
-      <div class="c2"><div class="card"><h3>모둠별 투자 점수 <span class="muted small" id="fPart"></span></h3><div class="bars" id="fBars"></div></div>
+      <div class="c2"><div class="card"><h3>모둠별 투자 점수 <span class="muted small" id="fPart"></span></h3><div class="bars" id="fBars"></div>
+        <p class="muted small" id="fHide" style="margin-top:14px"></p><button type="button" class="pri big" id="fShow" style="width:100%"></button></div>
       <div class="card"><h3>현황판에 반영</h3><div class="field"><label for="fRate">1점당 기업가치<small>백만 원 단위 (1 = 1백만)</small></label><input type="number" id="fRate" min="1" max="50" value="1"></div>
         <p class="muted small" id="fNote"></p><button type="button" class="pri big" id="fApply" style="width:100%"></button></div></div>
       <div class="vh" style="margin-top:28px"><div><h2 class="disp">시상</h2><p>펀딩을 반영한 뒤 확인하세요.</p></div></div><div class="prizes" id="prizes"></div>`;
     $('fRate').value = num((data.fund || {}).rate, 1);
     $('fRate').oninput = () => { const v = Math.min(50, Math.max(1, Math.round(num($('fRate').value, 1)))); DB.set(P('fund/rate'), v); };
-    $('fOpen').onclick = () => DB.set(P('fund/open'), !(data.fund || {}).open);
+    // 투자를 시작하면 결과는 다시 가려져요
+    $('fOpen').onclick = () => DB.update(P('fund'), (data.fund || {}).open ? { open: false } : { open: true, show: false });
+    $('fShow').onclick = () => { if (!(data.fund || {}).open) DB.set(P('fund/show'), !this.shown()); };
     $('fApply').onclick = () => {
+      if (!this.shown()) return;
       const rate = Math.min(50, Math.max(1, Math.round(num($('fRate').value, 1)))), tot = this.totals(), upd = {};
       logList(data).filter((l) => l.why === '크라우드 펀딩' && l.memo === '펀딩 집계').forEach((l) => { upd['log/' + l.id] = null; });
       tot.forEach((x) => { if (x.p > 0) upd['log/' + newKey()] = { team: x.id, amt: x.p * rate, why: '크라우드 펀딩', memo: '펀딩 집계', s: sess(data), t: Date.now() }; });
@@ -974,15 +978,20 @@ V.fund = {
   invs() {
     return list(data.fundInv).map((v) => { const a = {}; let sum = 0; for (const [k, p] of Object.entries(v.alloc || {})) { const n = Math.max(0, Math.round(num(p, 0))); if (k !== v.team && team(k) && n > 0 && sum + n <= C.FUND_POINTS) { a[k] = n; sum += n; } } return { ...v, a, sum }; });
   },
+  applied() { return logList(data).some((l) => l.why === '크라우드 펀딩' && l.memo === '펀딩 집계'); },
+  // 결과는 마감한 뒤 '결과 공개'를 눌러야 보여요 (이 기능 전에 이미 반영한 반은 그대로 보임)
+  shown() { const fd = data.fund || {}; return !fd.open && (fd.show === undefined || fd.show === null ? this.applied() : !!fd.show); },
   totals() { const iv = this.invs(); return teams().map((t) => ({ ...t, p: iv.reduce((s, v) => s + (v.a[t.id] || 0), 0) })).sort((a, b) => b.p - a.p); },
   update() {
-    const fd = data.fund || {}, tot = this.totals(), iv = this.invs(), max = Math.max(1, ...tot.map((x) => x.p));
+    const fd = data.fund || {}, on = this.shown(), tot = this.totals(), iv = this.invs(), max = Math.max(1, ...tot.map((x) => x.p));
     if (document.activeElement !== $('fRate')) $('fRate').value = num(fd.rate, 1);
     $('fOpen').textContent = fd.open ? '투자 마감하기' : '투자 시작'; $('fOpen').className = (fd.open ? 'alarm' : 'pri') + ' big';
     $('fPart').textContent = `· 참여 ${iv.length} / ${players().length}명 · 총 ${iv.reduce((s, v) => s + v.sum, 0)}점`;
-    $('fBars').innerHTML = tot.map((x) => `<div class="b"><span><span class="dot" style="background:${tColor(data, x.id)}"></span>${esc(x.name)}</span><div class="t"><i style="width:${x.p / max * 100}%;background:var(--sun)"></i></div><span class="n">${x.p}점</span></div>`).join('');
-    const rate = Math.min(50, Math.max(1, Math.round(num(fd.rate, 1)))), applied = logList(data).some((l) => l.why === '크라우드 펀딩' && l.memo === '펀딩 집계');
-    $('fNote').textContent = `1점 = ${fmt(rate)}. ${applied ? '이미 반영했어요. 다시 누르면 이전 펀딩 점수를 지금 점수로 바꿔요.' : '투자를 마감한 뒤 누르세요.'}`;
+    $('fBars').innerHTML = (on ? tot : teams().map((x) => ({ ...x, p: 0 }))).map((x) => `<div class="b"><span><span class="dot" style="background:${tColor(data, x.id)}"></span>${esc(x.name)}</span><div class="t"><i style="width:${x.p / max * 100}%;background:var(--sun)"></i></div><span class="n">${on ? x.p + '점' : '?'}</span></div>`).join('');
+    $('fHide').textContent = on ? '' : fd.open ? '투자 중에는 결과가 보이지 않아요. 마감한 뒤 공개할 수 있어요.' : iv.length ? '투자가 마감됐어요. 다 같이 결과를 열어 볼까요?' : '아직 투자한 학생이 없어요.';
+    $('fShow').textContent = on ? '결과 가리기' : '결과 공개'; $('fShow').className = (on ? '' : 'pri ') + 'big'; $('fShow').disabled = !!fd.open || !iv.length;
+    const rate = Math.min(50, Math.max(1, Math.round(num(fd.rate, 1)))), applied = this.applied();
+    $('fNote').textContent = `1점 = ${fmt(rate)}. ${applied ? '이미 반영했어요. 다시 누르면 이전 펀딩 점수를 지금 점수로 바꿔요.' : on ? '누르면 기업가치에 더해져요.' : '결과를 공개한 뒤 누르세요.'}`; $('fApply').disabled = !on;
     $('fApply').textContent = applied ? '다시 반영 (이전 펀딩 대체)' : '현황판에 반영';
     // 시상
     const vals = ranking(data), uni = vals[0] && (!vals[1] || vals[0].v > vals[1].v) ? vals[0] : null;

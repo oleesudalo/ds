@@ -373,7 +373,7 @@ function docView(sec, phaseLed) {
   } else if (sec === 'plan') {
     const c = saved('company') || {}, p = cur('plan');
     body.innerHTML = `<h2 class="t disp">발명품 기획서</h2><p class="lead">마을 문제 + 적절한 센서 = 발명품! 모둠이 의논해서 함께 채워요.</p>
-      <div class="card"><span class="part">${sess(data) === 8 ? 4 : 5}차시 · 아이디어 선언</span>
+      <div class="card"><span class="part">${sess(data) === 8 ? 6 : 5}차시 · 아이디어 선언</span>
       ${inp('plan', 'problem', '해결할 마을 문제', { max: 40, def: c.problem || '', ph: '예) 자꾸 넘치는 분리수거함' })}
       ${topicTip(c.topic)}
       <div class="lbl">활용할 센서 (감지 · 입력)</div>${chipsF('plan', 'sensors', C.SENSORS)}
@@ -393,8 +393,8 @@ function docView(sec, phaseLed) {
   } else if (sec === 'radio') {
     const e = cur('radio'), sel = arr(e.tests), n = num(String(t).replace(/\D/g, ''), 1) || 1, pl = saved('plan');
     const mate = data.teams && data.teams['t' + (n % 2 ? n + 1 : n - 1)];
-    body.innerHTML = `<h2 class="t disp">무선 알림 설계</h2><p class="lead">우리 발명품이 위험이나 소식을 멀리까지 알려 준다면? 라디오로 보낼 알림을 설계해요.</p>
-      <div class="card"><div class="tagrow"><span>연습 그룹 번호: ${Math.ceil(n / 2)}${mate ? ` (짝: ${esc(mate.name)})` : ''}</span><span>우리 발명품 그룹 번호: ${D.radioGroup(t)}</span></div>
+    body.innerHTML = `<h2 class="t disp">무선 알림 설계</h2><p class="lead">우리 마을에 생긴 위험이나 소식을 멀리까지 알려 준다면? 라디오로 보낼 알림을 설계해요.</p>
+      <div class="card"><div class="tagrow"><span>연습 그룹 번호: ${Math.ceil(n / 2)}${mate ? ` (짝: ${esc(mate.name)})` : ''}</span><span>우리 모둠 알림 그룹 번호: ${D.radioGroup(t)}</span></div>
       ${pl && pl.name ? `<p class="muted small" style="margin:8px 0 0">우리 발명품: <b>${esc(pl.name)}</b></p>` : ''}
       ${inp('radio', 'from', '어디에서 보내나요?', { max: 20, ph: '예) 할머니 지팡이' })}
       ${inp('radio', 'trig', '무엇을 감지하면 보내나요?', { max: 20, ph: '예) 넘어짐' })}

@@ -331,6 +331,7 @@ dialog::backdrop{background:#0b1f18a6}
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
 <script src="common.js?v=20261223a"></script>
+<script src="sim.js?v=20261230a"></script>
 <script>
 (async function () {
 'use strict';
@@ -445,7 +446,7 @@ function setTab(t) {
 }
 function render() {
   $('ctl').hidden = false;
-  $('roomChip').innerHTML = `방 <b class="disp" style="font-size:20px">${esc(room)}</b> · ${esc((data.meta || {}).name || '')} · ${sess(data)}차시 수업 · 학생 ${players().length}명 · ${mode === 'demo' ? '체험 모드' : '실시간 연결'}`;
+  $('roomChip').innerHTML = `방 <b class="disp" style="font-size:20px">${esc(room)}</b> · ${esc((data.meta || {}).name || '')} · ${sess(data)}차시 수업 · 학생 ${players().length}명 · ${mode === 'demo' ? '체험 모드' : '실시간 연결'}${bots().length ? ` · 🤖 ${simOn() ? '자동 참여 중' : '자동 참여 멈춤'}` : ''}`;
   $('undo').disabled = !logList(data).length;
   const act = (data.phase || {}).act;
   document.body.classList.add('s8');
@@ -578,13 +579,97 @@ async function botsIn() {
   await Promise.all(jobs.map((j) => DB.claim(...j)));
   toast(`가상 학생 ${BOTS.length}명이 들어왔어요`);
 }
+// 가상 학생이 만든 것(bot 표시)만 골라 지우고 나감. 진짜 학생이 쓴 것과 점수 기록은 남음
 async function botsOut() {
-  const ids = bots().map((p) => p.id), upd = {};
-  ids.forEach((id) => { upd['players/' + id] = null; });
-  Object.entries(data.roles || {}).forEach(([t, r]) => Object.entries(r || {}).forEach(([k, v]) => { if (ids.includes(v)) upd[`roles/${t}/${k}`] = null; }));
-  await DB.update(R(), upd);
-  toast('가상 학생을 모두 내보냈어요');
+  const code = room, ids = bots().map((p) => p.id), upd = {}, d = data, ent = (o) => Object.entries(o || {});
+  ids.forEach((id) => { upd['players/' + id] = null; if ((d.fundInv || {})[id]) upd['fundInv/' + id] = null; });
+  ent(d.roles).forEach(([t, r]) => ent(r).forEach(([k, v]) => { if (ids.includes(v)) upd[`roles/${t}/${k}`] = null; }));
+  ent(d.detectItems).forEach(([k, v]) => { if (v && v.bot) upd['detectItems/' + k] = null; });
+  ['quizAns', 'gallery'].forEach((s) => ent(d[s]).forEach(([k, m]) => ent(m).forEach(([id]) => { if (ids.includes(id)) upd[`${s}/${k}/${id}`] = null; })));
+  ent(d.bugSubs).forEach(([r, m]) => ent(m).forEach(([t, v]) => { if (v && v.bot) upd[`bugSubs/${r}/${t}`] = null; }));
+  ['company', 'plans', 'radios', 'debugs', 'scripts'].forEach((s) => ent(d[s]).forEach(([t, v]) => {
+    if (!v || !v.bot) return;
+    upd[`${s}/${t}`] = null;
+    if (s === 'company' && team(t) && team(t).name === v.name) upd[`teams/${t}/name`] = v.was || '모둠';
+  }));
+  const media = {};
+  ent(d.brand).forEach(([t, b]) => ['logo', 'poster'].forEach((k) => { if (b && b[k] && b[k].bot) { upd[`brand/${t}/${k}`] = null; media[`${t}/${k}`] = null; if (k === 'poster') upd[`brand/${t}/check`] = null; } }));
+  await DB.update(`rooms/${code}`, upd);
+  if (Object.keys(media).length) await DB.update(`media/${code}`, media);
+  simReset();
+  toast('가상 학생과 가상 학생이 쓴 내용을 지웠어요. 준 점수는 남아 있어요.');
 }
+
+/* ---------- 가상 학생 자동 참여 ----------
+   지금 열린 탭에서 할 일을 만들고, 정해진 시간이 되면 진짜 학생이 저장하는 것과 똑같은 자리에 저장해요. */
+const simOn = () => store.get('g_t_sim', 'on') !== 'off';
+let simDone = new Set(), simTime = {}, simLate = {}, simLast = 0;
+function simReset() { simDone = new Set(); simTime = {}; simLate = {}; }
+const rnd = (a, b) => a + Math.random() * (b - a);
+const mix = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+function simJobs() {
+  const bs = bots(), ts = teams(), jobs = [], ps = players(), now = () => Date.now();
+  const job = (k, from, to, run) => jobs.push({ k, from, to, run });
+  if (tab === 'detect' && (data.detect || {}).open) SIM.EVID.forEach(([topic, zone, where, what, when], i) => {
+    const b = bs[i % bs.length], k = 'sim' + i;
+    if (!(data.detectItems || {})[k]) job(k, 3 + i * 2.5, 9 + i * 3, () => DB.set(P('detectItems/' + k), { team: b.team, cid: b.id, nick: b.nick, topic, zone, where, what, when, t: now(), bot: true }));
+  });
+  if (tab === 'quiz' && !(data.quiz || {}).reveal) {
+    const qi = V.quiz.qi(), q = C.QUIZ[qi], an = (data.quizAns || {})[qi] || {};
+    bs.forEach((b) => { if (!an[b.id]) job(`q${qi}${b.id}`, 2, 14, () => DB.set(P(`quizAns/${qi}/${b.id}`), { o: Math.random() < 0.7 ? q.a : mix(q.o.filter((o) => o !== q.a))[0], team: b.team, t: now() })); });
+  }
+  if (tab === 'fund' && (data.fund || {}).open) bs.forEach((b) => {
+    if ((data.fundInv || {})[b.id]) return;
+    job('f' + b.id, 3, 22, () => { const o = teams().filter((t) => t.id !== b.team), alloc = {}; if (!o.length) return; for (let i = 0; i < C.FUND_POINTS; i++) { const x = o[Math.floor(rnd(0, o.length))].id; alloc[x] = (alloc[x] || 0) + 1; } return DB.set(P('fundInv/' + b.id), { team: b.team, alloc, t: now() }); });
+  });
+  if (tab === 'gallery') bs.forEach((b, n) => {
+    const o = ts.filter((t) => t.id !== b.team);
+    for (let i = 0; i < Math.min(3, o.length); i++) {
+      const to = o[(n + i) % o.length].id;
+      if (!((data.gallery || {})[to] || {})[b.id]) job(`g${to}${b.id}`, 12 + i * 12, 24 + i * 14, () => DB.set(P(`gallery/${to}/${b.id}`), { txt: SIM.CHEERS[(n * 2 + i) % SIM.CHEERS.length], nick: b.nick, from: b.team, t: now() }));
+    }
+  });
+  // 모둠이 함께 쓰는 것: 가상 학생만 있는 모둠에서만 (진짜 학생의 기획서를 건드리지 않게)
+  const NEED = { company: ['company'], plan: ['company', 'plan'], radio: ['company', 'radio'], debug: ['company', 'plan', 'debug'], expo: ['company', 'plan', 'expo'], gallery: ['company', 'plan', 'expo'], pitch: ['company', 'plan', 'expo'], fund: ['company', 'plan'] }[tab] || [];
+  ts.forEach((t, i) => {
+    const mine = bs.filter((b) => b.team === t.id), id = t.id;
+    if (!mine.length || ps.some((p) => p.team === id && !p.bot)) return;
+    const n = i % SIM.TEAMS.length, S = SIM.TEAMS[n], who = (k) => ({ nick: mine[k % mine.length].nick, t: now(), bot: true });
+    if (tab === 'bug') {
+      const r = V.bug.r(), B = bugs(data)[r];
+      if (!(data.bug || {}).reveal && !((data.bugSubs || {})[r] || {})[id]) job(`b${r}${id}`, 8, 30, () => {
+        const bad = [], good = []; B.s.forEach((s, j) => (s[1] ? good : bad).push(j));
+        const picks = Math.random() < 0.6 ? bad : [...mix(bad).slice(1), mix(good)[0]];
+        return DB.set(P(`bugSubs/${r}/${id}`), { picks: picks.sort(), ...who(0) });
+      });
+    }
+    // 이전 활동을 건너뛰고 온 탭이면 앞의 것부터 빠르게 채움
+    const last = NEED[NEED.length - 1], at = (s) => (s === last ? [8, 28] : s === 'company' ? [1, 3] : [3, 6]);
+    if (NEED.includes('company') && !(data.company || {})[id]) job('c' + id, ...at('company'), () => { const [name, topic, problem, future] = S.co; return DB.update(R(), { [`company/${id}`]: { name, topic, problem, future, ...who(0), was: tName(data, id) }, [`teams/${id}/name`]: name }); });
+    if (NEED.includes('plan') && !(data.plans || {})[id]) job('p' + id, ...at('plan'), () => { const [name, sensors, outputs, how, gemAnswer, why] = S.pl; return DB.set(P('plans/' + id), { problem: S.co[2], sensors, outputs, name, how, gemAnswer, final: sensors, why, ...who(1) }); });
+    if (NEED.includes('radio') && !(data.radios || {})[id]) job('r' + id, ...at('radio'), () => { const [from, trig, msg, to, act] = S.ra; return DB.set(P('radios/' + id), { from, trig, msg, to, act, tests: C.RADIO, ...who(1) }); });
+    if (NEED.includes('debug') && !(data.debugs || {})[id]) job('d' + id, ...at('debug'), () => { const [situ, prob, goal, fix] = S.de; return DB.set(P('debugs/' + id), { situ, prob, goal, fix, tests: C.TESTS.slice(0, 3 + (i % 2)), ...who(1) }); });
+    if (NEED.includes('expo')) {
+      const br = (data.brand || {})[id] || {}, slow = tab === 'expo' ? 1 : 0.2, name = () => tName(data, id);
+      if (!(data.scripts || {})[id]) job('s' + id, 7, 9 + 14 * slow, () => DB.set(P('scripts/' + id), { ...D.scriptDraft((data.company || {})[id], (data.plans || {})[id]), ...(is8() ? { style: [C.STYLES[i % C.STYLES.length]] } : {}), ...who(0) }));
+      if (!br.logo) job('l' + id, 8, 10 + 25 * slow, () => Promise.all([DB.set(`media/${room}/${id}/logo`, SIM.art('logo', n, name())), DB.set(P(`brand/${id}/logo`), who(1))]));
+      if (!br.poster) job('o' + id, 9, 11 + 40 * slow, () => Promise.all([DB.set(`media/${room}/${id}/poster`, SIM.art('poster', n, name())), DB.update(P('brand/' + id), { poster: who(0), check: Object.fromEntries(C.POSTER_CHECK.map(([k]) => [k, true])) })]));
+    }
+  });
+  return jobs;
+}
+setInterval(() => {
+  const now = Date.now(), dt = (now - simLast) / 1000; simLast = now;
+  if (!room || !data.meta || !simOn() || !bots().length) return;
+  // 활동(퀴즈는 문제, 버그는 라운드)마다 시간을 따로 재요
+  const ctx = [room, tab, tab === 'quiz' ? V.quiz.qi() : tab === 'bug' ? V.bug.r() : tab === 'detect' ? !!(data.detect || {}).open : tab === 'fund' ? !!(data.fund || {}).open : ''].join('/');
+  const el = simTime[ctx] = (simTime[ctx] == null ? 0 : simTime[ctx] + dt);
+  simJobs().forEach((j) => {
+    const k = room + '/' + tab[0] + '/' + j.k; if (simDone.has(k)) return;
+    if (simLate[k] == null) simLate[k] = rnd(j.from, j.to);
+    if (el >= simLate[k]) { simDone.add(k); Promise.resolve(j.run()).catch((e) => console.error(e)); }
+  });
+}, 1000);
 V.join = {
   build() {
     const url = joinUrl(room);
@@ -594,7 +679,8 @@ V.join = {
       <div><div class="muted" style="font-weight:700">학생 노트북·휴대폰으로 QR을 찍거나 주소에 들어와 방 번호를 넣어요</div>
       <div class="code disp">${esc(room)}</div><div class="url">${esc(url)}</div>
       <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠을 고르고, 모둠에서 👑 팀장 1명과 💻 코딩 2명을 정해요. 위쪽 탭 중 <b style="color:var(--green)">●</b> 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
-      <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 id="jCount" style="margin:0"></h3><button type="button" id="jBot"></button></div><div class="tgrid" id="jTeams"></div><p class="muted small" style="margin:10px 0 0">역할 이름을 누르면 그 자리를 비울 수 있어요. 잘못 골랐을 때 써요. 🤖 가상 학생은 미리 연습해 볼 때 쓰고, 진짜 학생이 들어오기 전에 내보내세요.</p></div>`;
+      <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 id="jCount" style="margin:0"></h3><div class="row"><button type="button" id="jSim"></button><button type="button" id="jBot"></button></div></div><p class="muted small" id="jSimT" style="margin:0 0 10px"></p><div class="tgrid" id="jTeams"></div><p class="muted small" style="margin:10px 0 0">역할 이름을 누르면 그 자리를 비울 수 있어요. 잘못 골랐을 때 써요. 🤖 가상 학생은 미리 연습해 볼 때 쓰고, 진짜 학생이 들어오기 전에 내보내세요.</p></div>`;
+    $('jSim').onclick = () => { store.set('g_t_sim', simOn() ? 'off' : 'on'); render(); };
     $('jBot').onclick = async () => {
       $('jBot').disabled = true;
       try { if (bots().length) await botsOut(); else await botsIn(); } finally { if ($('jBot')) $('jBot').disabled = false; }
@@ -605,6 +691,9 @@ V.join = {
     const ps = players();
     const bn = bots().length;
     $('jCount').textContent = `들어온 학생 ${ps.length}명${bn ? ` (가상 ${bn}명 포함)` : ''}`;
+    $('jSim').hidden = $('jSimT').hidden = !bn;
+    $('jSim').textContent = simOn() ? '⏸ 자동 참여 멈추기' : '▶ 자동 참여 켜기'; $('jSim').className = simOn() ? '' : 'pri';
+    $('jSimT').textContent = simOn() ? '가상 학생이 자동으로 참여해요. 평소 수업처럼 탭을 넘기고 시작·공개 버튼을 눌러 보세요. 이 화면을 켜 둔 동안만 움직여요.' : '자동 참여가 멈춰 있어요.';
     $('jBot').textContent = bn ? `🤖 가상 학생 ${bn}명 내보내기` : `🤖 가상 학생 ${BOTS.length}명 입장`;
     $('jTeams').innerHTML = teams().map((t) => { const rs = G.roles(data, t.id), m = ps.filter((p) => p.team === t.id && !rs.some((r) => r.cid === p.id)), all = ps.filter((p) => p.team === t.id); return `<div class="tbox"><b><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)} <span class="muted small">${all.length}명</span></b><div class="rl">${rs.map((r) => (r.cid ? `<button type="button" data-role="${t.id}/${r.k}" data-who="${esc(r.nick)} (${r.n})">${r.ic} ${r.n} <b>${esc(r.nick)}</b></button>` : `<i>${r.ic} ${r.n} 아직 없음</i>`)).join('')}</div><div>${m.map((p) => `<span>${esc(p.nick)}</span>`).join('')}</div></div>`; }).join('');
   },
@@ -1087,7 +1176,7 @@ $('dSet').addEventListener('click', async (e) => {
   const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, gallery: null, session: 1 };
   if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, left: null, roles: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) { await DB.remove(`media/${room}`); await dropVideo(`videos/${room}`); } }
   bG = bB = null; pOrder = []; pCur = 0; built = '';
-  await DB.update(R(), upd);
+  await DB.update(R(), upd); simReset();
   toast(w === 'all' ? '완전히 초기화했어요. 학생들은 다시 들어와야 해요.' : '모든 기록을 지웠어요. 다시 1억 원부터!');
 });
 

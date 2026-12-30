@@ -116,7 +116,7 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261230b"></script>
+<script src="common.js?v=20261230c"></script>
 <script>
 (async function () {
 'use strict';
@@ -598,7 +598,7 @@ const VIEWS = {
   },
   // (8차시 수업) 8차시 포스터 갤러리 워크: 모둠마다 응원 한마디
   gallery() {
-    const t = myTeam(), others = teamList(data).filter((x) => x.id !== t), all = data.gallery || {};
+    const t = myTeam(), others = teamList(data, true).filter((x) => x.id !== t), all = data.gallery || {};
     if (!others.length) { VIEWS.board(); return; }
     if (!others.some((x) => x.id === ui.gal)) ui.gal = others[0].id;
     const id = ui.gal, key = room + '/' + id;

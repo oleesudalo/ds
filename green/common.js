@@ -503,13 +503,15 @@
   }
   function sgn(v) { return (v >= 0 ? '+' : '') + fmt(v); }
   function defaultTeams(n) { const o = {}; for (let i = 1; i <= n; i++) o['t' + i] = { name: i + '모둠', o: i }; return o; }
-  function teamList(d) {
-    return Object.entries((d && d.teams) || {}).filter(([, t]) => t && typeof t === 'object')
+  // 예시 모둠(가상 4명)은 보여 주기용: 순위·점수 버튼·모둠 고르기·투자에는 안 나오고, all이 true일 때만 맨 뒤에 붙음
+  const DEMO = 't99';
+  function teamList(d, all) {
+    return Object.entries((d && d.teams) || {}).filter(([id, t]) => t && typeof t === 'object' && (all || id !== DEMO))
       .map(([id, t]) => ({ id, name: String(t.name || '모둠').slice(0, 20), o: num(t.o, 99) }))
       .sort((a, b) => a.o - b.o || (a.id < b.id ? -1 : 1));
   }
-  function tColor(d, id) { const i = teamList(d).findIndex((t) => t.id === id); return C.COLORS[(i < 0 ? 0 : i) % C.COLORS.length]; }
-  function tName(d, id) { const t = teamList(d).find((x) => x.id === id); return t ? t.name : '(없는 모둠)'; }
+  function tColor(d, id) { if (id === DEMO) return '#5B6472'; const i = teamList(d).findIndex((t) => t.id === id); return C.COLORS[(i < 0 ? 0 : i) % C.COLORS.length]; }
+  function tName(d, id) { const t = teamList(d, true).find((x) => x.id === id); return t ? t.name : '(없는 모둠)'; }
   function logList(d) {
     return Object.entries((d && d.log) || {}).filter(([, l]) => l && Number.isFinite(Number(l.amt)))
       .map(([id, l]) => ({ id, team: String(l.team), amt: Math.round(Number(l.amt)), why: String(l.why || ''), memo: String(l.memo || ''), s: Math.min(8, Math.max(1, num(l.s, 1))), t: num(l.t, 0) }))
@@ -599,5 +601,5 @@
     const r = ((d.roles || {})[team]) || {}, ps = d.players || {};
     return C.ROLES.map(([k, ic, n, job]) => { const raw = r[k] || null, p = raw && ps[raw], ok = !!p && p.team === team; return { k, ic, n, job, raw, cid: ok ? raw : null, nick: ok ? String(p.nick || '') : '' }; });
   }
-  window.G = { roles, saveVideo, dropVideo, playVideo, videoBtn, VIDEO_MSG, radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, setClientId, keepInputs, isTyping, joinUrl, newKey, store };
+  window.G = { DEMO, roles, saveVideo, dropVideo, playVideo, videoBtn, VIDEO_MSG, radioHtml, sess, bugs, debugHtml, D, josa, shrinkImage, teamDocHtml, safeImg, DB, C, esc, num, fmt, sgn, defaultTeams, teamList, tColor, tName, logList, ranking, list, clientId, setClientId, keepInputs, isTyping, joinUrl, newKey, store };
 })();

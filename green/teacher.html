@@ -280,6 +280,36 @@ dialog::backdrop{background:#0b1f18a6}
 .mat{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
 .mat img,.mat .noimg{width:120px;border-radius:12px;border:1px solid var(--line);background:#fff}
 .mat .noimg{font-size:12px}
+/* 멧돼지: 왼쪽 타이머는 오른쪽 기록이 늘어나도 자리와 크기가 그대로 */
+html{scrollbar-gutter:stable}
+.boar{align-items:start}.boar>.card{margin-top:0}
+.boar .timerbox{display:flex;flex-direction:column;align-items:center;gap:20px;padding:22px}
+.boar .timerbox .chips{order:-1;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:18px;background:var(--track)}
+.boar .timerbox .chips button{min-height:60px;font-size:20px;justify-content:center;background:transparent;color:var(--mute)}
+.boar .timerbox .chips button[aria-pressed=true]{background:var(--deep);color:#fff}
+.boar .timerbox .row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.boar [data-go]{min-height:80px;font-size:28px;font-weight:800;border-radius:18px;background:var(--sun);color:var(--deep);box-shadow:0 4px 0 #d9a520}
+.boar [data-go]:hover{background:#ffd55f}
+.boar [data-go]:active{transform:translateY(3px);box-shadow:0 1px 0 #d9a520}
+.boar [data-go]::before{content:"▶";margin-right:10px;font-size:.8em}
+.boar [data-go].on{background:var(--deep);color:#fff;box-shadow:0 4px 0 #06231a}
+.boar [data-go].on::before{content:"❚❚";font-size:.6em;vertical-align:.12em}
+.boar [data-rs]{min-height:80px;font-size:18px;padding:0 20px;border-radius:18px;background:#fff;border:2px solid var(--line)}
+.boar .pick .lbl{font-size:17px;color:var(--ink);margin:18px 0 8px}.boar .pick .lbl:first-child{margin-top:0}
+.boar .pick .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.boar .pick .chips button{min-height:54px;font-size:17px;line-height:1.25;text-align:left;word-break:keep-all;overflow-wrap:anywhere;border:2px solid transparent}
+.boar .pick .chips button[aria-pressed=true]{background:var(--deep)}
+.boar .pick .chips button[aria-pressed=true] .dot{box-shadow:0 0 0 2px #fff}
+.boar .judge2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.boar .judge2 button{min-height:108px;padding:12px;border-radius:18px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+.boar .judge2 b{font-size:24px}.boar .judge2 span{font-size:17px}
+.boar .judge2 button:disabled{opacity:1;background:var(--track);color:var(--mute)}
+#bSteal:not(:disabled){background:#7a4a1e}
+.boar .why{margin:10px 0 0;text-align:center;font-weight:700;color:var(--red);min-height:24px}
+.boar .log li{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+.boar .log .win{text-align:right;max-width:200px;overflow-wrap:anywhere}.boar .log .win .amt{display:block}
+@media(min-width:801px){.boar .timerbox{position:sticky;top:16px}}
+@media(max-width:1100px){.boar .pick .chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1000px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.prizes{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){.c2,.cols,.joinbox{grid-template-columns:minmax(0,1fr)}.brow{grid-template-columns:44px minmax(0,1fr);gap:8px 12px}.brow .tr,.brow .ct{grid-column:1/-1}.opts{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -959,7 +989,7 @@ function Timer(boxId, presets, onEnd) {
     <div class="chips"${presets.length < 2 ? ' hidden' : ''}>${presets.map(([s, l], i) => `<button type="button" data-p="${i}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
     <div class="row"><button type="button" class="pri" data-go>시작</button><button type="button" data-rs>처음부터</button></div>`;
   const tm = box.querySelector('.timer'), fg = box.querySelector('.rfg'), tn = box.querySelector('.tnum'), ts = box.querySelector('.tsub'), go = box.querySelector('[data-go]');
-  function draw() { const s = Math.ceil(left / 1000); tn.textContent = s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s; ts.textContent = label; fg.style.strokeDashoffset = 100 * (1 - left / (total * 1000)); tm.classList.toggle('warn', s <= 10 && left > 0 && total > 10); go.textContent = iv ? '멈춤' : (left < total * 1000 && left > 0 ? '계속' : '시작'); }
+  function draw() { const s = Math.ceil(left / 1000); tn.textContent = s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s; ts.textContent = label; fg.style.strokeDashoffset = 100 * (1 - left / (total * 1000)); tm.classList.toggle('warn', s <= 10 && left > 0 && total > 10); go.classList.toggle('on', !!iv); go.textContent = iv ? '멈춤' : (left < total * 1000 && left > 0 ? '계속' : '시작'); }
   function stop() { clearInterval(iv); iv = null; draw(); }
   function tick() { left = Math.max(0, end - Date.now()); const s = Math.ceil(left / 1000); if (s <= 3 && s > 0 && last !== s) beep(660, 0.12); last = s; if (left <= 0) { stop(); beep(880, 0.35, 3); if (onEnd) onEnd(label); } draw(); }
   go.onclick = () => { if (iv) { left = Math.max(0, end - Date.now()); stop(); return; } if (left <= 0) left = total * 1000; beep(20, 0.01); end = Date.now() + left; iv = setInterval(tick, 200); draw(); };
@@ -974,10 +1004,10 @@ let bG = null, bB = null;
 V.boar = {
   build() {
     main.innerHTML = `<div class="vh"><div><h2 class="disp">멧돼지 잠입 챌린지</h2><p>1분 작전 → 30초 잠입. 경보가 울리면 경비 모둠 +2천만, 못 울리면 멧돼지 모둠 +1천만.</p></div></div>
-    <div class="c2"><div class="card timerbox" id="boarTimer"></div><div class="card">
-      <div class="lbl">경비 모둠 (센서 설치)</div><div class="chips" id="bGuard"></div>
-      <div class="lbl">멧돼지 모둠 (잠입)</div><div class="chips" id="bBoar"></div>
-      <div class="big2"><button type="button" class="alarm" id="bAlarm">경보 울림! 경비 성공 +2천만</button><button type="button" class="pri" id="bSteal">가져감! 멧돼지 승리 +1천만</button></div>
+    <div class="c2 boar"><div class="card timerbox" id="boarTimer"></div><div class="card pick">
+      <div class="lbl">🛡️ 경비 모둠 (센서 설치)</div><div class="chips" id="bGuard"></div>
+      <div class="lbl">🐗 멧돼지 모둠 (잠입)</div><div class="chips" id="bBoar"></div>
+      <div class="judge2"><button type="button" class="alarm" id="bAlarm"></button><button type="button" id="bSteal"></button></div><p class="why" id="bWhy"></p>
       <div class="lbl">라운드 기록</div><ul class="log" id="bLog"></ul></div></div>`;
     Timer('boarTimer', [[60, '1분 작전'], [30, '30초 잠입']], (l) => { if (l === '30초 잠입') toast('시간 끝! 경보가 울렸는지 판정하세요'); });
     $('bGuard').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) { bG = b.dataset.g; this.update(); } };
@@ -989,8 +1019,12 @@ V.boar = {
     if (bG && !team(bG)) bG = null; if (bB && !team(bB)) bB = null;
     $('bGuard').innerHTML = chips(bG, 'data-g'); $('bBoar').innerHTML = chips(bB, 'data-b');
     const ok = bG && bB && bG !== bB; $('bAlarm').disabled = !ok; $('bSteal').disabled = !ok;
+    // 누르면 누가 얼마를 받는지 버튼에 그대로 보여 줌
+    $('bAlarm').innerHTML = `<b>🚨 경보 울림!</b><span>${ok ? esc(tName(data, bG)) : '경비 모둠'} +2천만</span>`;
+    $('bSteal').innerHTML = `<b>🐗 가져감!</b><span>${ok ? esc(tName(data, bB)) : '멧돼지 모둠'} +1천만</span>`;
+    $('bWhy').textContent = ok ? '' : bG && bG === bB ? '경비와 멧돼지는 서로 다른 모둠이어야 해요' : !bG && !bB ? '경비 모둠과 멧돼지 모둠을 골라 주세요' : bG ? '멧돼지 모둠을 골라 주세요' : '경비 모둠을 골라 주세요';
     const rs = list(data.boar).sort((a, b) => num(b.t, 0) - num(a.t, 0));
-    $('bLog').innerHTML = rs.length ? rs.map((r, i) => `<li><div><b>${rs.length - i}라운드</b> · ${r.w === 'g' ? '경비 성공' : '멧돼지 승리'}<small>경비 ${esc(tName(data, r.g))} · 멧돼지 ${esc(tName(data, r.b))}</small></div><span class="amt">${num(r.amt, 10) === 20 ? '+2천만' : '+1천만'}</span><span>${esc(tName(data, r.w === 'g' ? r.g : r.b))}</span></li>`).join('') : '<li class="empty">두 모둠을 고르고 판정 버튼을 누르세요. 경비 성공은 +2천만, 멧돼지 승리는 +1천만이 자동으로 들어가요.</li>';
+    $('bLog').innerHTML = rs.length ? rs.map((r, i) => `<li><div><b>${rs.length - i}라운드</b> · ${r.w === 'g' ? '경비 성공' : '멧돼지 승리'}<small>경비 ${esc(tName(data, r.g))} · 멧돼지 ${esc(tName(data, r.b))}</small></div><div class="win"><span class="amt">${num(r.amt, 10) === 20 ? '+2천만' : '+1천만'}</span>${esc(tName(data, r.w === 'g' ? r.g : r.b))}</div></li>`).join('') : '<li class="empty">두 모둠을 고르고 판정 버튼을 누르세요. 경비 성공은 +2천만, 멧돼지 승리는 +1천만이 자동으로 들어가요.</li>';
   },
 };
 

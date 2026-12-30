@@ -112,6 +112,8 @@ th.cur{color:var(--gain)}td.cur{background:color-mix(in srgb,var(--sun) 18%,tran
 .award b{font-size:14px;margin-right:6px}
 .award button{min-height:40px;font-size:14px;background:#fff}
 .award button:hover:not(:disabled){background:var(--green);color:#fff}
+.award button[data-tog][aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+.award button[data-tog][aria-pressed="false"]:hover{background:#fff;color:inherit;border-color:var(--green)}
 /* 회사 */
 .comp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .co{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;border-top:6px solid var(--c)}
@@ -494,7 +496,14 @@ new ResizeObserver(() => fitNav()).observe($('nav'));
 $('nav').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
 $('undo').onclick = () => { const l = logList(data).pop(); if (l) { DB.remove(P('log/' + l.id)); toast('마지막 기록을 지웠어요'); } };
 // 활동 화면 공통: 상 주기 버튼 [data-aw]
-const onAward = (e) => { const b = e.target.closest('[data-aw]'); if (b) add(b.dataset.aw, +b.dataset.amt, b.dataset.why, b.dataset.memo || ''); };
+const onAward = (e) => { const b = e.target.closest('[data-aw]'); if (!b) return;
+  if (b.dataset.tog != null) {
+    if (e.detail > 1) return; // 빠르게 두 번 눌러도 한 번만
+    // 이미 준 모둠을 다시 누르면 그 점수를 취소
+    const l = awarded(b.dataset.aw, b.dataset.why, b.dataset.memo).pop();
+    if (l) { DB.remove(P('log/' + l.id)); toast(`${tName(data, l.team)} ${fmt(l.amt)} 취소했어요 (${l.memo})`); return; }
+  }
+  add(b.dataset.aw, +b.dataset.amt, b.dataset.why, b.dataset.memo || ''); };
 main.addEventListener('click', onAward);
 $('tdoc').addEventListener('click', (e) => {
   onAward(e);
@@ -584,7 +593,9 @@ function drawTeam() {
     <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${memo[0]}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="${okWhy}" data-memo="${memo[1]}">${okWhy} +1천만</button></div>`;
 }
 const teamCard = (t, inner) => `<button type="button" class="pc" data-team="${t.id}" style="--c:${tColor(data, t.id)}"><div class="hd"><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)}</div>${inner}</button>`;
-const awardBtns = (amt, why, memo) => teams().map((t) => `<button type="button" data-aw="${t.id}" data-amt="${amt}" data-why="${esc(why)}" data-memo="${esc(memo || '')}">${esc(t.name)}</button>`).join('');
+// 점수 기록에서 찾아서 표시하므로, 새로고침하거나 되돌리기를 해도 표시가 맞아요
+const awarded = (id, why, memo) => logList(data).filter((l) => l.team === id && l.why === why && l.memo === memo);
+const awardBtns = (amt, why, memo) => teams().map((t) => { const on = awarded(t.id, why, memo || '').length > 0; return `<button type="button" data-tog aria-pressed="${on}" title="${on ? '다시 누르면 취소돼요' : ''}" data-aw="${t.id}" data-amt="${amt}" data-why="${esc(why)}" data-memo="${esc(memo || '')}">${on ? '✓ ' : ''}${esc(t.name)}</button>`; }).join('');
 
 const V = {};
 

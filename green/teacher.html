@@ -224,6 +224,10 @@ dialog::backdrop{background:#0b1f18a6}
 @media(max-width:820px){.cwrap{grid-template-columns:1fr}.cside{grid-template-columns:1fr 2fr}}
 #dPitch{width:calc(100vw - 32px);max-width:none;height:calc(100vh - 32px);max-height:none}
 #dPitch[open]{display:flex;flex-direction:column}
+.vcard{display:grid;gap:8px}
+.vcard .noimg{aspect-ratio:auto;padding:22px 10px}
+.vplay{display:grid;justify-items:center;gap:2px;width:100%;padding:18px 12px;border-radius:18px;background:var(--sun);color:#16302a;border:0}
+.vplay i{font-style:normal;font-size:34px;line-height:1.1}.vplay b{font-size:22px}.vplay small{font-size:14px;font-weight:600}
 .phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--line)}
 .phead h3{margin:0;font-size:28px}.phead .ord{font-weight:700;color:var(--mute)}
 .pgrid2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr) minmax(240px,20%);gap:22px;padding:18px 24px}
@@ -529,13 +533,13 @@ function drawPitch() {
   const id = pOrder[pCur], t = team(id);
   if (!t) { $('dPitch').close(); return; }
   const m = mediaAll[id] || {}, lo = safeImg(m.logo), po = safeImg(m.poster);
-  $('pHead').innerHTML = `<span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="ord">${pCur + 1} / ${pOrder.length}번째 발표</span>${lo ? `<img class="plogo" src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<span class="grow"></span>${videoBtn(data, id, 'sun')}
+  $('pHead').innerHTML = `<span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="ord">${pCur + 1} / ${pOrder.length}번째 발표</span>${lo ? `<img class="plogo" src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<span class="grow"></span>
     <button type="button" data-pmove="-1">← 이전 모둠</button><button type="button" data-pmove="1">다음 모둠 →</button><button type="button" class="pri" data-pclose>닫기</button>`;
   $('pPoster').innerHTML = po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>';
   // 6차시에 쓴 피칭 대본이 있으면 그걸, 없으면 1차시 회사 소개 대본을 보여 줌
   const sc = (data.scripts || {})[id], lines = D.lines(sc), sty = is8() && sc && Array.isArray(sc.style) ? sc.style : [];
   $('pBody').innerHTML = lines.length ? `<div class="lbl">피칭 대본 · 약 ${D.seconds(lines.join(''))}초${sty.length ? ' · ' + esc(sty.join(' + ')) : ''}</div><ol class="script big">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : companyHtml(id, true);
-  $('pSide').innerHTML = '';
+  $('pSide').innerHTML = videoBox(id);
 }
 $('dPitch').addEventListener('click', (e) => {
   onAward(e);
@@ -550,10 +554,15 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-vi
 let vup = null, vupTo = '';
 function vupBtn(id) {
   const has = (((data.brand || {})[id]) || {}).video, on = vup && vup.id === id && vup.room === room;
-  return `<button type="button" data-vup="${id}" ${on ? 'id="tvProg"' : ''} ${vup ? 'disabled' : ''}>${on ? esc(vup.txt) : has ? '영상 바꾸기' : '작동 영상 올리기'}</button>`;
+  return `<button type="button" data-vup="${id}" ${on ? 'data-vprog' : ''} ${vup ? 'disabled' : ''}>${on ? esc(vup.txt) : has ? '영상 바꾸기' : '작동 영상 올리기'}</button>`;
 }
-const vupDraw = () => { if ($('dTeam').open && teamView && data) drawTeam(); };
-$('tdoc').addEventListener('click', (e) => { const b = e.target.closest('[data-vup]'); if (b && !vup) { vupTo = b.dataset.vup; $('tvFile').value = ''; $('tvFile').click(); } });
+// 발표 팝업의 작동 영상 칸: 영상이 있으면 큰 재생 버튼, 없으면 없다고 알려 주고 바로 올릴 수 있게
+function videoBox(id) {
+  const m = (((data.brand || {})[id]) || {}).video;
+  return `<div class="vcard">${m && m.id ? `<button type="button" class="vplay" data-video="${id}"><i>▶</i><b>작동 영상 보기</b><small>${num(m.dur, 0)}초 · 누르면 크게 나와요</small></button>` : '<div class="noimg">아직 올린 작동 영상이 없어요</div>'}${vupBtn(id)}</div>`;
+}
+const vupDraw = () => { if (!data) return; if ($('dTeam').open && teamView) drawTeam(); if ($('dPitch').open) drawPitch(); };
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-vup]'); if (b && !vup) { vupTo = b.dataset.vup; $('tvFile').value = ''; $('tvFile').click(); } });
 $('tvFile').onchange = async () => {
   const file = $('tvFile').files[0], id = vupTo, code = room;
   if (!file || vup || !team(id)) return;
@@ -562,7 +571,7 @@ $('tvFile').onchange = async () => {
   let msg;
   try {
     // 학생 화면에 '○○님이 올렸어요'로 나와서 '선생'으로 저장
-    const r = await saveVideo(code, id, file, '선생', (st, p) => { vup.txt = `${st}… ${Math.round(p * 100)}%`; const el = $('tvProg'); if (el) el.textContent = vup.txt; });
+    const r = await saveVideo(code, id, file, '선생', (st, p) => { vup.txt = `${st}… ${Math.round(p * 100)}%`; document.querySelectorAll('[data-vprog]').forEach((el) => { el.textContent = vup.txt; }); });
     msg = `${name} 작동 영상을 올렸어요!${r.cut ? ' 길어서 앞부분 40초만 담았어요.' : ''}`;
   } catch (e) { msg = VIDEO_MSG[e && e.message] || VIDEO_MSG.read; }
   vup = null; vupDraw(); toast(msg);
@@ -577,9 +586,9 @@ function drawTeam() {
   if (mode === 'company') {
     body = companyHtml(id);
     const m = mediaAll[id] || {}, lo = safeImg(m.logo), po = safeImg(m.poster);
-    if (lo || po) body = `<div class="cwrap"><div class="cmain">${body}</div><aside class="cside">
+    if (lo || po || (((data.brand || {})[id]) || {}).video) body = `<div class="cwrap"><div class="cmain">${body}</div><aside class="cside">
       <figure>${lo ? `<img src="${lo}" alt="${esc(t.name)} 로고" data-zoom>` : '<div class="noimg">로고 전</div>'}<figcaption>회사 로고</figcaption></figure>
-      <figure class="wide">${po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>'}<figcaption>홍보 포스터 (누르면 크게)</figcaption></figure></aside></div>`;
+      <figure class="wide">${po ? `<img src="${po}" alt="${esc(t.name)} 포스터" data-zoom>` : '<div class="noimg">포스터 전</div>'}<figcaption>홍보 포스터 (누르면 크게)</figcaption></figure>${(((data.brand || {})[id]) || {}).video ? videoBox(id) : ''}</aside></div>`;
   } else if (mode === 'radio') {
     const e = (data.radios || {})[id];
     body = e ? `<div class="bigdoc">${radioHtml(id, e)}</div>` : '<p class="muted">아직 무선 알림 설계를 저장하지 않았어요.</p>';
@@ -588,7 +597,7 @@ function drawTeam() {
     body = g ? `<div class="bigdoc">${debugHtml(g)}</div>` : '<p class="muted">아직 디버깅 일지를 저장하지 않았어요.</p>';
   } else body = teamDocHtml(data, id, mediaAll[id]);
   const memo = { company: ['회사 소개 발표', '회사 등록'], full: ['기획서 발표', '기획서 완성'], radio: ['무선 알림 설계 발표', '무선 알림 설계'], debug: ['디버깅 일지 발표', '끝까지 디버깅 성공'] }[mode], okWhy = mode === 'debug' ? '디버깅 성공' : '미션 성공';
-  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>${mode === 'radio' ? '' : videoBtn(data, id, 'sun') + vupBtn(id)}
+  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>${mode === 'radio' || (mode === 'company' && (((data.brand || {})[id]) || {}).video) ? '' : videoBtn(data, id, 'sun') + vupBtn(id)}
     <div class="chips" ${mode === 'radio' ? 'hidden' : ''}><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button>${is8() ? `<button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
     ${body}
     <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${memo[0]}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="${okWhy}" data-memo="${memo[1]}">${okWhy} +1천만</button></div>`;
@@ -664,7 +673,7 @@ async function demoIn() {
   [2, 6, 9, 14].forEach((e, k) => { const [tp, zone, where, what, when] = SIM.EVID[e]; upd['detectItems/demo' + k] = { team: id, cid: 'demo' + (k + 1), topic: tp, zone, where, what, when, ...who(k) }; });
   await DB.update(`media/${code}/${id}`, { logo: SIM.art('logo', n, name), poster: SIM.art('poster', n, name) });
   await DB.update(`rooms/${code}`, upd);
-  toast(`예시 모둠 '${name}'이(가) 들어왔어요. 각 활동 탭 맨 뒤 카드에서 볼 수 있어요.`);
+  toast(`예시 모둠 '${name}'을 추가했어요. 각 활동 탭 맨 뒤 카드에서 볼 수 있어요.`);
 }
 async function demoOut() {
   const code = room, d = data, upd = {};

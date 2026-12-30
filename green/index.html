@@ -181,7 +181,7 @@ const nickKey = (s) => String(s || '').normalize('NFC').replace(/\s+/g, '').toLo
 // 이 반에서 같은 닉네임을 쓰는 다른 학생 기록 (나간 학생 포함)
 function others() {
   const ps = data.players || {};
-  return [...list(ps), ...list(data.left).filter((p) => !ps[p.id]).map((p) => ({ ...p, out: true }))].filter((p) => p.id !== cid && nickKey(p.nick));
+  return [...list(ps), ...list(data.left).filter((p) => !ps[p.id]).map((p) => ({ ...p, out: true }))].filter((p) => p.id !== cid && !p.bot && nickKey(p.nick));
 }
 const sameNick = (nick) => others().filter((p) => nickKey(p.nick) === nickKey(nick));
 const roleOf = (p) => roles(data, p.team).find((r) => (p.out ? r.k === p.role : r.cid === p.id));

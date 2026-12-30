@@ -558,6 +558,33 @@ const awardBtns = (amt, why, memo) => teams().map((t) => `<button type="button" 
 const V = {};
 
 /* ---------- 접속 ---------- */
+// 가상 학생: 수업 전에 혼자 화면을 확인할 때 써요. 진짜 학생 기록은 건드리지 않아요
+const BOTS = ['새싹', '햇살', '바람', '구름', '이슬', '도토리', '솔잎', '반딧불', '물방울', '단풍', '무지개', '별빛'];
+const bots = () => players().filter((p) => p.bot);
+async function botsIn() {
+  const code = room, now = Date.now(), upd = {}, cnt = {}, add = [], ts = teams();
+  if (!ts.length) return;
+  ts.forEach((t) => { cnt[t.id] = players().filter((p) => p.team === t.id).length; });
+  // 사람이 가장 적은 모둠부터 채워서 고르게 나눔
+  BOTS.forEach((n, i) => {
+    const t = ts.reduce((a, b) => (cnt[b.id] < cnt[a.id] ? b : a)); cnt[t.id]++;
+    const id = 'bot' + String(i + 1).padStart(2, '0');
+    add.push({ id, team: t.id }); upd['players/' + id] = { nick: '🤖' + n, team: t.id, at: now + i, bot: true };
+  });
+  // 비어 있는 역할만 맡음
+  const jobs = [];
+  ts.forEach((t) => { const mine = add.filter((b) => b.team === t.id); G.roles(data, t.id).filter((r) => !r.cid).forEach((r) => { const b = mine.shift(); if (b) jobs.push([`rooms/${code}/roles/${t.id}/${r.k}`, b.id, r.raw]); }); });
+  await DB.update(`rooms/${code}`, upd);
+  await Promise.all(jobs.map((j) => DB.claim(...j)));
+  toast(`가상 학생 ${BOTS.length}명이 들어왔어요`);
+}
+async function botsOut() {
+  const ids = bots().map((p) => p.id), upd = {};
+  ids.forEach((id) => { upd['players/' + id] = null; });
+  Object.entries(data.roles || {}).forEach(([t, r]) => Object.entries(r || {}).forEach(([k, v]) => { if (ids.includes(v)) upd[`roles/${t}/${k}`] = null; }));
+  await DB.update(R(), upd);
+  toast('가상 학생을 모두 내보냈어요');
+}
 V.join = {
   build() {
     const url = joinUrl(room);
@@ -567,12 +594,18 @@ V.join = {
       <div><div class="muted" style="font-weight:700">학생 노트북·휴대폰으로 QR을 찍거나 주소에 들어와 방 번호를 넣어요</div>
       <div class="code disp">${esc(room)}</div><div class="url">${esc(url)}</div>
       <p class="muted small" style="margin:10px 0 0">학생은 로그인 없이 닉네임과 모둠을 고르고, 모둠에서 👑 팀장 1명과 💻 코딩 2명을 정해요. 위쪽 탭 중 <b style="color:var(--green)">●</b> 표시가 있는 탭을 누르면 학생 화면도 그 활동으로 바뀌어요. 나머지 탭에서는 학생 화면에 기업가치 순위가 보여요.</p></div></div></div>
-      <div class="card"><h3 id="jCount"></h3><div class="tgrid" id="jTeams"></div><p class="muted small" style="margin:10px 0 0">역할 이름을 누르면 그 자리를 비울 수 있어요. 잘못 골랐을 때 써요.</p></div>`;
+      <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 id="jCount" style="margin:0"></h3><button type="button" id="jBot"></button></div><div class="tgrid" id="jTeams"></div><p class="muted small" style="margin:10px 0 0">역할 이름을 누르면 그 자리를 비울 수 있어요. 잘못 골랐을 때 써요. 🤖 가상 학생은 미리 연습해 볼 때 쓰고, 진짜 학생이 들어오기 전에 내보내세요.</p></div>`;
+    $('jBot').onclick = async () => {
+      $('jBot').disabled = true;
+      try { if (bots().length) await botsOut(); else await botsIn(); } finally { if ($('jBot')) $('jBot').disabled = false; }
+    };
     $('jTeams').onclick = (e) => { const b = e.target.closest('[data-role]'); if (b && confirm(`${b.dataset.who} 자리를 비울까요?`)) DB.remove(P('roles/' + b.dataset.role)); };
   },
   update() {
     const ps = players();
-    $('jCount').textContent = `들어온 학생 ${ps.length}명`;
+    const bn = bots().length;
+    $('jCount').textContent = `들어온 학생 ${ps.length}명${bn ? ` (가상 ${bn}명 포함)` : ''}`;
+    $('jBot').textContent = bn ? `🤖 가상 학생 ${bn}명 내보내기` : `🤖 가상 학생 ${BOTS.length}명 입장`;
     $('jTeams').innerHTML = teams().map((t) => { const rs = G.roles(data, t.id), m = ps.filter((p) => p.team === t.id && !rs.some((r) => r.cid === p.id)), all = ps.filter((p) => p.team === t.id); return `<div class="tbox"><b><span class="dot" style="background:${tColor(data, t.id)}"></span>${esc(t.name)} <span class="muted small">${all.length}명</span></b><div class="rl">${rs.map((r) => (r.cid ? `<button type="button" data-role="${t.id}/${r.k}" data-who="${esc(r.nick)} (${r.n})">${r.ic} ${r.n} <b>${esc(r.nick)}</b></button>` : `<i>${r.ic} ${r.n} 아직 없음</i>`)).join('')}</div><div>${m.map((p) => `<span>${esc(p.nick)}</span>`).join('')}</div></div>`; }).join('');
   },
 };

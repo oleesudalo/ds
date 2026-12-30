@@ -501,7 +501,7 @@ $('dPitch').addEventListener('click', (e) => {
   onAward(e);
   if (e.target.closest('[data-pclose]')) { $('dPitch').close(); return; }
   const mv = e.target.closest('[data-pmove]');
-  if (mv && pOrder.length) { pCur = (pCur + +mv.dataset.pmove + pOrder.length) % pOrder.length; if (built === 'pitch') V.pitch.update(); drawPitch(); pitchTimer(); return; }
+  if (mv && pOrder.length) { pCur = (pCur + +mv.dataset.pmove + pOrder.length) % pOrder.length; pSave(); if (built === 'pitch') V.pitch.update(); drawPitch(); pitchTimer(); return; }
   const z = e.target.closest('[data-zoom]'); if (z) { $('zoomImg').src = z.src; $('dZoom').showModal(); }
 });
 $('dPitch').addEventListener('close', pitchDone);
@@ -1060,6 +1060,8 @@ V.bug = {
 
 /* ---------- 6차시 피칭 ---------- */
 let pOrder = [], pCur = 0;
+// 발표 순서와 지금 모둠은 반에 저장해서 새로고침해도 그대로 남음
+function pSave() { data.pitch = { order: [...pOrder], cur: pCur }; DB.set(P('pitch'), data.pitch); }
 V.pitch = {
   build() {
     main.innerHTML = `<div class="vh"><div><h2 class="disp">${is8() ? 2 : 1}분 피칭 &amp; 투자자 질문</h2><p>순서를 뽑고, ${is8() ? '2분 피칭(발표 1분 + 시연 1분)' : '1분 피칭'} 뒤 주사위로 질문을 골라 30초 답변.</p></div></div>
@@ -1074,10 +1076,10 @@ V.pitch = {
         <div class="award qaward"><button type="button" id="pGood">잘 답했어요 +5백만</button><button type="button" id="pPitch">피칭 완료 +1천만</button></div></div>
     </div></div>`;
     Timer('ansTimer', [[30, '답변 30초']], () => toast('답변 시간 끝!'));
-    $('pOrder').onclick = (e) => { const b = e.target.closest('[data-pi]'); if (b) { pCur = +b.dataset.pi; this.update(); openPitch(); } };
+    $('pOrder').onclick = (e) => { const b = e.target.closest('[data-pi]'); if (b) { pCur = +b.dataset.pi; pSave(); this.update(); openPitch(); } };
     $('pOpen').onclick = () => openPitch();
-    $('pShuffle').onclick = () => { for (let i = pOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pOrder[i], pOrder[j]] = [pOrder[j], pOrder[i]]; } pCur = 0; this.update(); };
-    $('pNext').onclick = () => { if (pOrder.length) pCur = (pCur + 1) % pOrder.length; this.update(); $('die').textContent = '?'; $('dieQ').textContent = '주사위를 굴려 투자자 질문을 뽑으세요.'; };
+    $('pShuffle').onclick = () => { for (let i = pOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pOrder[i], pOrder[j]] = [pOrder[j], pOrder[i]]; } pCur = 0; pSave(); this.update(); };
+    $('pNext').onclick = () => { if (pOrder.length) { pCur = (pCur + 1) % pOrder.length; pSave(); } this.update(); $('die').textContent = '?'; $('dieQ').textContent = '주사위를 굴려 투자자 질문을 뽑으세요.'; };
     $('roll').onclick = () => {
       const d = $('die'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, fin = Math.floor(Math.random() * 6); let n = 0;
       $('roll').disabled = true; d.classList.toggle('roll', !reduce);
@@ -1087,7 +1089,8 @@ V.pitch = {
     $('pPitch').onclick = () => { if (pOrder.length) add(pOrder[pCur], 10, '미션 성공', (is8() ? '2분' : '1분') + ' 피칭 완료'); };
   },
   update() {
-    pOrder = pOrder.filter((id) => team(id)); teams().forEach((t) => { if (!pOrder.includes(t.id)) pOrder.push(t.id); });
+    const sv = data.pitch || {}; pCur = Math.max(0, Math.round(num(sv.cur, 0)));
+    pOrder = [...new Set(Object.values(sv.order || {}))].filter((id) => team(id)); teams().forEach((t) => { if (!pOrder.includes(t.id)) pOrder.push(t.id); });
     if (pCur >= pOrder.length) pCur = 0;
     $('pOrder').innerHTML = pOrder.map((id, i) => `<li><button type="button" data-pi="${i}" aria-current="${i === pCur}"><b style="width:24px">${i + 1}</b><span class="dot" style="background:${tColor(data, id)}"></span>${esc(tName(data, id))}</button></li>`).join('');
     $('pCurLbl').textContent = pOrder.length ? '지금 발표: ' + tName(data, pOrder[pCur]) : '';
@@ -1173,7 +1176,7 @@ $('dSet').addEventListener('click', async (e) => {
   $('dSet').close();
   const w = b.dataset.wipe;
   if (w === 'room') { const code = room; if (!/^\d{4}$/.test(code)) return; await DB.remove(`media/${code}`); await dropVideo(`videos/${code}`); await DB.remove(`rooms/${code}`); roomPicker('반을 삭제했어요.'); return; }
-  const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, gallery: null, session: 1 };
+  const upd = { log: null, saving: null, boar: null, awards: null, detect: null, detectItems: null, quiz: null, quizAns: null, bug: null, bugSubs: null, fund: null, fundInv: null, gallery: null, pitch: null, session: 1 };
   if (w === 'all') { Object.assign(upd, { teams: defaultTeams(6), players: null, left: null, roles: null, company: null, plans: null, scripts: null, radios: null, debugs: null, brand: null, phase: { act: 'join', t: Date.now() } }); if (/^\d{4}$/.test(room)) { await DB.remove(`media/${room}`); await dropVideo(`videos/${room}`); } }
   bG = bB = null; pOrder = []; pCur = 0; built = '';
   await DB.update(R(), upd); simReset();

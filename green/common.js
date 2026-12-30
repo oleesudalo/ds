@@ -269,8 +269,8 @@
       const n = clean((p || {}).name) || '발명품';
       return `우리는 ${prob} 문제를 해결하는 ${josa(n, '을를')} 만드는 그린 스타트업이야. 마이크로비트의 어떤 센서를 쓰면 좋을지 2가지만 추천해 줘.`;
     },
-    // (8차시 수업) 5차시 라디오: 모둠마다 겹치지 않는 그룹 번호 (연습용 1~3과 다르게 11부터)
-    radioGroup(id) { return 10 + (num(String(id || '').replace(/\D/g, ''), 1) || 1); },
+    // 라디오 그룹 번호는 짝 모둠과 같은 번호 하나만 씀: 1·2모둠 = 1, 3·4모둠 = 2, 5·6모둠 = 3
+    radioGroup(id) { return Math.ceil((num(String(id || '').replace(/\D/g, ''), 1) || 1) / 2); },
     radioMsg(v) { return String(v || '').replace(/[^A-Za-z0-9 !?.-]/g, '').trim().slice(0, 10); },
     radioLine(x) {
       x = x || {};
@@ -579,10 +579,9 @@
     const who = (o) => (o && o.nick ? `<span class="muted small"> · ${esc(o.nick)} · ${new Date(num(o.t, 0)).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 저장</span>` : '');
     const none = '<p class="muted">아직 저장하지 않았어요.</p>';
     const tags = (a) => (a && a.length ? `<div class="tagrow">${a.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '<span class="muted">-</span>');
-    const sl = D.lines(s), is8 = sess(d) === 8, e = ((d.radios || {})[id]) || null, g = ((d.debugs || {})[id]) || null;
-    const extra = `
-      <section class="docsec"><h4>무선 알림 설계 ${who(e)}</h4>${e ? radioHtml(id, e) : none}</section>${is8 ? `
-      <section class="docsec"><h4>디버깅 일지 ${who(g)}</h4>${g ? debugHtml(g) : none}</section>` : ''}`;
+    const sl = D.lines(s), is8 = sess(d) === 8, g = ((d.debugs || {})[id]) || null;
+    const extra = is8 ? `
+      <section class="docsec"><h4>디버깅 일지 ${who(g)}</h4>${g ? debugHtml(g) : none}</section>` : '';
     return `
       <section class="docsec"><h4>① 회사 소개 ${who(c)}</h4>${c ? `<div class="s14">${D.company(c).map(([a, v, z]) => `<p>${a} <b class="blank">${esc(v || '　　　')}</b> ${z}</p>`).join('')}</div>
         <div class="lbl">회사 소개 대본</div><ol class="script">${D.companyScript(c).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : none}</section>

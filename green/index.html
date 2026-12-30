@@ -99,6 +99,7 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 .checks button[aria-pressed=true]{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,#fff)}
 .checks button::before{content:"☐";font-size:18px}
 .checks button[aria-pressed=true]::before{content:"☑";color:var(--green)}
+.rgrp{background:var(--deep);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}.rgrp .disp{display:block;font-size:30px;line-height:1.2;color:var(--sun)}.rgrp p{margin:6px 0 0;line-height:1.6;word-break:keep-all}
 .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .roles button{min-height:92px;padding:10px;background:#fff;border:2px solid var(--line);white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.35;word-break:keep-all}
 .roles button:first-child{grid-column:1/-1}
@@ -115,7 +116,7 @@ h2.t{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:4px 0 6px}
 <div class="toast" id="toast" role="status"><span id="tMsg"></span></div>
 
 <script src="config.js"></script>
-<script src="common.js?v=20261223a"></script>
+<script src="common.js?v=20261230b"></script>
 <script>
 (async function () {
 'use strict';
@@ -288,9 +289,9 @@ function nameScreen() {
 
 /* ---------- 화면 ---------- */
 // 선생님이 이 활동을 켜면 기획서의 해당 칸이 바로 열려요
-const DOC_ACT = { company: 'company', plan: 'plan', radio: 'radio', debug: 'debug', expo: 'script' };
+const DOC_ACT = { company: 'company', plan: 'plan', debug: 'debug', expo: 'script' };
 // 셋째 칸이 8이면 8차시 수업 반에만 보여요
-const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['radio', '📡 무선 알림'], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터·영상'], ['all', '전체 보기']];
+const SECS = [['company', '① 회사 소개'], ['plan', '② 발명품 기획'], ['debug', '🐞 디버깅 일지', 8], ['script', '③ 피칭 대본'], ['brand', '④ 로고·포스터·영상'], ['all', '전체 보기']];
 function render() {
   pending = false;
   if (!data) return;
@@ -349,7 +350,7 @@ app.addEventListener('click', (e) => {
   else { edit('company', 'problem', b.dataset.idea); const el = $('f_company_problem'); if (el) el.value = b.dataset.idea; }
   render();
 });
-function whoSaved(sec) { const s = saved(sec); return s && s.nick ? `${esc(s.nick)}님이 ${hhmm(s.t)}에 모둠 기획서에 저장했어요.` : '아직 저장하지 않았어요. 모둠 친구 누구나 이어서 쓸 수 있어요.'; }
+function whoSaved(sec) { const s = saved(sec); return s && s.nick ? `${esc(s.nick)}님이 ${hhmm(s.t)}에 ${sec === 'radio' ? '' : '모둠 기획서에 '}저장했어요.` : '아직 저장하지 않았어요. 모둠 친구 누구나 이어서 쓸 수 있어요.'; }
 function saveBar(sec, label) { return `<div class="savebar">${msgHtml()}<button type="button" class="pri big" style="width:100%" data-save="${sec}">${label}</button><p class="note">${ui.dr[sec] ? '<b style="color:var(--red)">아직 저장하지 않은 내용이 있어요.</b> ' : ''}${whoSaved(sec)}</p></div>`; }
 
 function docView(sec, phaseLed) {
@@ -390,21 +391,6 @@ function docView(sec, phaseLed) {
       ${inp('plan', 'why', '④ 이 센서로 정한 이유', { area: true, max: 150, cls: 'short', ph: 'AI 추천을 그대로 믿지 않고, 실제로 해 보고 정했나요?' })}</div>
       ${saveBar('plan', '발명품 기획서 저장')}`;
     $('gemCopy').onclick = async () => { try { await navigator.clipboard.writeText($('gemText').textContent); toast('질문을 복사했어요. 제미나이에 붙여 넣어요!'); } catch (e) { toast('복사가 막혀 있어요. 글자를 길게 눌러 복사하세요.'); } };
-  } else if (sec === 'radio') {
-    const e = cur('radio'), sel = arr(e.tests), n = num(String(t).replace(/\D/g, ''), 1) || 1, pl = saved('plan');
-    const mate = data.teams && data.teams['t' + (n % 2 ? n + 1 : n - 1)];
-    body.innerHTML = `<h2 class="t disp">무선 알림 설계</h2><p class="lead">우리 마을에 생긴 위험이나 소식을 멀리까지 알려 준다면? 라디오로 보낼 알림을 설계해요.</p>
-      <div class="card"><div class="tagrow"><span>연습 그룹 번호: ${Math.ceil(n / 2)}${mate ? ` (짝: ${esc(mate.name)})` : ''}</span><span>우리 모둠 알림 그룹 번호: ${D.radioGroup(t)}</span></div>
-      ${pl && pl.name ? `<p class="muted small" style="margin:8px 0 0">우리 발명품: <b>${esc(pl.name)}</b></p>` : ''}
-      ${inp('radio', 'from', '어디에서 보내나요?', { max: 20, ph: '예) 할머니 지팡이' })}
-      ${inp('radio', 'trig', '무엇을 감지하면 보내나요?', { max: 20, ph: '예) 넘어짐' })}
-      ${inp('radio', 'msg', '보낼 메시지 (영어 · 숫자 10글자까지)', { max: 10, ph: '예) SOS', help: 'LED 화면은 한글을 보여 줄 수 없어요. 짧은 영어나 숫자로 정해요.' })}
-      ${inp('radio', 'to', '어디에서 받나요?', { max: 20, ph: '예) 마을 회관' })}
-      ${inp('radio', 'act', '받으면 무슨 일이 일어나나요?', { max: 30, ph: '예) 사이렌이 울려요' })}</div>
-      <div class="lbl" style="margin-top:18px">자동으로 완성된 설계와 블록 순서</div><div class="card" id="rPrev">${radioHtml(t, e)}</div>
-      <div class="card" style="margin-top:12px"><h3>설계 점검표</h3><div class="checks" data-chips="tests" data-sec="radio">${C.RADIO.map((r) => `<button type="button" data-v="${esc(r)}" aria-pressed="${sel.includes(r)}">${esc(r)}</button>`).join('')}</div></div>
-      ${saveBar('radio', '무선 알림 설계 저장')}`;
-    body.addEventListener('input', () => { const o = {}; ['from', 'trig', 'msg', 'to', 'act'].forEach((k) => { o[k] = $('f_radio_' + k).value; }); $('rPrev').innerHTML = radioHtml(t, o); });
   } else if (sec === 'debug') {
     const g = cur('debug'), sel = arr(g.tests), pl = saved('plan');
     body.innerHTML = `<h2 class="t disp">디버깅 일지</h2><p class="lead">버그는 개발자에게 매일 일어나는 일! 무엇이 문제였고 어떻게 고쳤는지 기록해요.</p>
@@ -506,7 +492,7 @@ async function saveSec(sec) {
     await DB.set(P('scripts/' + t), o);
   }
   delete ui.dr[sec];
-  say('저장했어요! 선생님 화면에서도 보여요.', true); toast('모둠 기획서에 저장했어요'); render();
+  say('저장했어요! 선생님 화면에서도 보여요.', true); toast(sec === 'radio' ? '무선 알림 설계를 저장했어요' : '모둠 기획서에 저장했어요'); render();
 }
 function watchMedia() {
   const key = room + '/' + myTeam();
@@ -545,6 +531,25 @@ window.addEventListener('beforeunload', (e) => { if (ui.busy === 'video') e.prev
 
 /* ---------- 활동 화면 ---------- */
 const VIEWS = {
+  // 라디오는 기획서와 따로 하는 활동
+  radio() {
+    const t = myTeam();
+    const e = cur('radio'), sel = arr(e.tests), n = num(String(t).replace(/\D/g, ''), 1) || 1, prob = (saved('company') || {}).problem, g = D.radioGroup(t);
+    const mate = data.teams && data.teams['t' + (n % 2 ? n + 1 : n - 1)];
+    app.innerHTML = `<h2 class="t disp">무선 알림 설계</h2><p class="lead">우리 마을에 생긴 위험이나 소식을 멀리까지 알려 준다면? 라디오로 보낼 알림을 설계해요.</p>
+      <div class="rgrp"><b class="disp">라디오 그룹 ${g}번</b><p>${mate ? `짝 모둠은 <b>${esc(mate.name)}</b>! 두 모둠 모두 <b>${g}번</b>으로 맞춰요.` : `모둠 안에서 둘로 나누고, 두 기기 모두 <b>${g}번</b>으로 맞춰요.`}<br>무전기 채널처럼 번호가 같은 마이크로비트끼리만 메시지가 통해요.</p></div>
+      <div class="card">${prob ? `<p class="muted small" style="margin:0 0 8px">우리 모둠이 고른 마을 문제: <b>${esc(prob)}</b></p>` : ''}
+      ${inp('radio', 'from', '어디에서 보내나요?', { max: 20, ph: '예) 할머니 지팡이' })}
+      ${inp('radio', 'trig', '무엇을 감지하면 보내나요?', { max: 20, ph: '예) 넘어짐' })}
+      ${inp('radio', 'msg', '보낼 메시지 (영어 · 숫자 10글자까지)', { max: 10, ph: '예) SOS', help: 'LED 화면은 한글을 보여 줄 수 없어요. 짧은 영어나 숫자로 정해요.' })}
+      ${inp('radio', 'to', '어디에서 받나요?', { max: 20, ph: '예) 마을 회관' })}
+      ${inp('radio', 'act', '받으면 무슨 일이 일어나나요?', { max: 30, ph: '예) 사이렌이 울려요' })}</div>
+      <div class="lbl" style="margin-top:18px">자동으로 완성된 설계와 블록 순서</div><div class="card" id="rPrev">${radioHtml(t, e)}</div>
+      <div class="card" style="margin-top:12px"><h3>설계 점검표</h3><div class="checks" data-chips="tests" data-sec="radio">${C.RADIO.map((r) => `<button type="button" data-v="${esc(r)}" aria-pressed="${sel.includes(r)}">${esc(r)}</button>`).join('')}</div></div>
+      ${saveBar('radio', '무선 알림 설계 저장')}`;
+    app.querySelector('[data-save]').onclick = () => saveSec('radio');
+    app.querySelectorAll('[data-sec="radio"][data-f]').forEach((el) => { el.addEventListener('input', () => { const o = {}; ['from', 'trig', 'msg', 'to', 'act'].forEach((k) => { o[k] = $('f_radio_' + k).value; }); $('rPrev').innerHTML = radioHtml(t, o); }); });
+  },
   join() { roleScreen(true); },
   board() {
     const rk = ranking(data), t = myTeam(), i = rk.findIndex((x) => x.id === t), mine = rk[i];

@@ -282,6 +282,7 @@ dialog::backdrop{background:#0b1f18a6}
 .mat .noimg{font-size:12px}
 /* 멧돼지: 왼쪽 타이머는 오른쪽 기록이 늘어나도 자리와 크기가 그대로 */
 html{scrollbar-gutter:stable}
+#raPair .card{margin-top:0}
 .boar{align-items:start}.boar>.card{margin-top:0}
 .boar .timerbox{display:flex;flex-direction:column;align-items:center;gap:20px;padding:22px}
 .boar .timerbox .chips{order:-1;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:18px;background:var(--track)}
@@ -360,7 +361,7 @@ html{scrollbar-gutter:stable}
 
 <script src="lib/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20261223a"></script>
+<script src="common.js?v=20261230b"></script>
 <script src="sim.js?v=20261230a"></script>
 <script>
 (async function () {
@@ -577,8 +578,8 @@ function drawTeam() {
     body = g ? `<div class="bigdoc">${debugHtml(g)}</div>` : '<p class="muted">아직 디버깅 일지를 저장하지 않았어요.</p>';
   } else body = teamDocHtml(data, id, mediaAll[id]);
   const memo = { company: ['회사 소개 발표', '회사 등록'], full: ['기획서 발표', '기획서 완성'], radio: ['무선 알림 설계 발표', '무선 알림 설계'], debug: ['디버깅 일지 발표', '끝까지 디버깅 성공'] }[mode], okWhy = mode === 'debug' ? '디버깅 성공' : '미션 성공';
-  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>${videoBtn(data, id, 'sun')}${vupBtn(id)}
-    <div class="chips"><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button><button type="button" data-mode="radio" aria-pressed="${mode === 'radio'}">무선 알림</button>${is8() ? `<button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
+  $('tdoc').innerHTML = `<div class="thead"><span class="dot" style="background:${tColor(data, id)};width:18px;height:18px"></span><h3 class="disp">${esc(t.name)}</h3><span class="grow"></span>${mode === 'radio' ? '' : videoBtn(data, id, 'sun') + vupBtn(id)}
+    <div class="chips" ${mode === 'radio' ? 'hidden' : ''}><button type="button" data-mode="company" aria-pressed="${mode === 'company'}">회사 소개 발표</button>${is8() ? `<button type="button" data-mode="debug" aria-pressed="${mode === 'debug'}">디버깅 일지</button>` : ''}<button type="button" data-mode="full" aria-pressed="${mode === 'full'}">기획서 전체</button></div><button type="button" class="pri" data-close>닫기</button></div>
     ${body}
     <div class="award" style="margin-top:16px"><b>${esc(t.name)}에게</b><button type="button" data-aw="${id}" data-amt="5" data-why="협동·발표" data-memo="${memo[0]}">협동·발표 +5백만</button><button type="button" data-aw="${id}" data-amt="10" data-why="${okWhy}" data-memo="${memo[1]}">${okWhy} +1천만</button></div>`;
 }
@@ -908,7 +909,7 @@ V.plan = {
 /* ---------- (8차시 수업) 5차시 라디오 ---------- */
 V.radio = {
   build() {
-    main.innerHTML = `<div class="vh"><div><h2 class="disp">라디오: 무선 미션과 알림 설계</h2><p>짝 모둠끼리 같은 그룹 번호로 연습하고, 성공하면 바로 점수를 주세요. 아래 카드에는 학생이 저장한 무선 알림 설계가 모여요. 누르면 크게 떠요.</p></div><span class="pill" id="raCnt"></span></div>
+    main.innerHTML = `<div class="vh"><div><h2 class="disp">라디오: 무선 미션과 알림 설계</h2><p>짝 모둠끼리 라디오 그룹 번호를 똑같이 맞춰요. 번호가 같은 기기끼리만 메시지가 통해요. 성공하면 바로 점수를 주세요. 아래 카드에는 학생이 저장한 무선 알림 설계가 모여요. 누르면 크게 떠요.</p></div><span class="pill" id="raCnt"></span></div>
       <div class="pgrid" id="raPair" style="margin-bottom:16px"></div>
       <div class="award" style="margin-bottom:10px"><b>이름 보내기 성공 +1천만</b><span class="chips" id="raA1"></span></div>
       <div class="award" style="margin-bottom:16px"><b>비상 알림망 성공 +1천만</b><span class="chips" id="raA2"></span></div><div class="pgrid" id="raGrid"></div>`;
@@ -916,9 +917,9 @@ V.radio = {
   },
   update() {
     const ra = data.radios || {}, ts = teams(), pr = {};
-    ts.forEach((t) => { const g = Math.ceil((D.radioGroup(t.id) - 10) / 2); (pr[g] = pr[g] || []).push(t); });
+    ts.forEach((t) => { const g = D.radioGroup(t.id); (pr[g] = pr[g] || []).push(t); });
     $('raCnt').textContent = `설계 저장 ${ts.filter((t) => ra[t.id]).length} / ${ts.length}`;
-    $('raPair').innerHTML = Object.keys(pr).map((g) => `<div class="card"><div class="disp" style="font-size:26px;color:var(--green)">그룹 ${g}</div>${pr[g].map((t) => `<b><span class="dot" style="background:${tColor(data, t.id)}"></span> ${esc(t.name)}</b>`).join(' ↔ ')}${pr[g].length < 2 ? ' <span class="muted">(모둠 안에서 둘로 나누거나 선생님과 짝)</span>' : ''}</div>`).join('');
+    $('raPair').innerHTML = Object.keys(pr).map((g) => `<div class="card"><div class="disp" style="font-size:26px;color:var(--green)">라디오 그룹 ${g}번</div>${pr[g].map((t) => `<b><span class="dot" style="background:${tColor(data, t.id)}"></span> ${esc(t.name)}</b>`).join(' ↔ ')}${pr[g].length < 2 ? ' <span class="muted">(모둠 안에서 둘로 나누거나 선생님과 짝)</span>' : ''}</div>`).join('');
     $('raA1').innerHTML = awardBtns(10, '미션 성공', '라디오 이름 보내기');
     $('raA2').innerHTML = awardBtns(10, '미션 성공', '마을 비상 알림망');
     $('raGrid').innerHTML = ts.map((t) => { const e = ra[t.id]; return teamCard(t, e ? `<p style="margin:4px 0"><b>${esc(D.radioLine(e))}</b></p><div class="st"><span class="ok">그룹 ${D.radioGroup(t.id)}</span><span class="ok">"${esc(e.msg)}"</span></div><p class="muted small" style="margin:6px 0 0">${esc(e.nick || '')} · ${hhmm(e.t)} 저장</p>` : '<p class="muted">아직 저장 전이에요.</p>'); }).join('');
